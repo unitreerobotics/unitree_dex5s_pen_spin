@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.ruff_cache/
+.vscode/
+.idea/
+generated/
+logs/
+*.pt
+!/checkpoints/ref_model.pt
+*.pkl
+*.log
+.env
+/docs/*.mp4
+/docs/*.qt
