@@ -126,8 +126,8 @@ class PenSpinReferenceCommand(CommandTerm):
 
         if self.cfg.fixed_wrist_pose_w is None:
             raise ValueError("Reference tracking requires a fixed_wrist_pose_w")
-        mount = normalize_mount_pose(self.cfg.fixed_wrist_pose_w, device=self.device)
-        wrist = mount.expand_as(self._frames["wrist_pose_w"])
+        wrist_pose = normalize_mount_pose(self.cfg.fixed_wrist_pose_w, device=self.device)
+        wrist = wrist_pose.expand_as(self._frames["wrist_pose_w"])
         self._frames["wrist_pose_w"] = wrist
         pen = self._frames["object_pose"]
         position, quat = combine_frame_transforms(wrist[:, :3], wrist[:, 3:], pen[:, :3], pen[:, 3:])

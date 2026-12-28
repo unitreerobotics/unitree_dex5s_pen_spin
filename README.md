@@ -10,7 +10,8 @@
     <a href="#quick-start">Quick Start</a> ·
     <a href="#training">Training</a> ·
     <a href="#results">Results</a> ·
-    <a href="#layout">Layout</a>
+    <a href="#layout">Layout</a> ·
+    <a href="#deployment">Deployment</a>
   </p>
   <p align="center">
     <a href="#highlights"><img src="https://img.shields.io/badge/Hand-Unitree%20Dex5s%20(22--DoF)-black" alt="Unitree Dex5s"></a>
@@ -34,7 +35,6 @@
 
 **Unitree Dex5s Pen Spin** uses reinforcement learning to teach the Unitree Dex5s hand to spin a pen by mimicking human motion. Built on the SuperMimic pipeline, a differentiable world model learns from GPU-accelerated Isaac Lab and Newton rollouts to predict both motion and hand–pen contacts for policy optimization.
 
-
 <a id="highlights"></a>
 
 ## 1. Highlights
@@ -43,12 +43,12 @@
 2. **High-dynamic tracking**: the policy reaches peak joint speeds of 7.02 rad/s (402°/s), showcasing the Dex5s hand's high-dynamic performance to support rapid hand–pen contact switches.
 3. **System-identified Dex5s model** with calibrated per-joint dynamics (Stribeck friction, limits) and contact friction for tighter sim-to-real alignment.
 4. **Contact prediction and curriculum**: world-model hand–pen contact prediction paired with reset curricula, contact rewards, and pen/disturbance randomization.
-5. **Marker-free RGB-D perception**: unlike AprilTag/marker-based setups, the real-world setup uses a RealSense D435 with SAM 3 and FoundationPose—simple, fast, and easy to obtain.
+5. **Marker-free RGB-D perception**: the real-world setup uses a RealSense D435 with SAM and FoundationPose—simple, fast, and easy to obtain.
 
 ### Open-Source Roadmap
 
-- [x] Beta: simulation training &amp; evaluation code
-- [ ] Real-robot deployment code
+- [x] Simulation training &amp; evaluation code
+- [x] Real-robot deployment code
 
 <a id="quick-start"></a>
 
@@ -103,6 +103,12 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The solid pen shows the pol
 > ssh -N -L 8080:127.0.0.1:8080 user@server
 > ```
 
+<a id="deployment"></a>
+
+### Real-Robot Deployment
+
+For RealSense pen tracking, bench checks, and 50 Hz deployment on the physical Dex5s hand, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 <a id="evaluate-success-rates"></a>
 
 ### Evaluate Success Rates
@@ -132,7 +138,7 @@ The smoke run saves its own checkpoint in `logs/smoke_<timestamp>/model_final.pt
 
 ### Full Training
 
-The full run uses 8,192 environments on one GPU for 20,000 iterations. The command below selects local TensorBoard logging. Omitting `--logger tensorboard` uses Weights & Biases as configured in [config.json](config.json).
+The full run uses 8,192 environments on one GPU (~48 GB VRAM; lower `num_envs` in [config.json](config.json) on smaller GPUs) for 20,000 iterations. The command below selects local TensorBoard logging. Omitting `--logger tensorboard` uses Weights & Biases as configured in [config.json](config.json).
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=src python train.py --logger tensorboard
@@ -203,24 +209,31 @@ unitree_dex5s_pen_spin/
 ├── README.md / LICENSE
 ├── docs/
 │   ├── license/                  # third-party licenses and credits
+│   ├── DEPLOYMENT.md             # real-robot bring-up, calibration, and 50 Hz deployment
 │   ├── RESULTS.md                # evaluation protocol and per-clip results
 │   └── *.webp                    # simulation and real-world demos
+├── scripts/
+│   ├── deploy.sh                 # real-robot deployment launcher
+│   └── fp5d.sh                   # RealSense + SAM 2.1 + FoundationPose launcher
 ├── config.json                   # baseline training and curriculum hyperparameters
 ├── requirements.txt              # Python dependencies
 ├── train.py                      # single-GPU training entry point (--smoke supported)
 ├── play.py                       # Newton rollout playback with interactive Viser viewer
 ├── evaluate.py                   # multi-clip benchmark evaluation (--disturbance 0 / 1)
+├── deploy.py                     # 50 Hz real-robot deployment CLI (check / probe / run / export-onnx)
 ├── checkpoints/
 │   └── ref_model.pt              # pretrained baseline policy checkpoint
 ├── data/
 │   ├── recipe.json               # clip set recipe
 │   ├── starts.json               # 27 measured starting poses
 │   └── pen_spin/                 # 10 reference clips (.npz) and index.json
-├── tests/                        # unit tests for simulation, training, and metrics
+├── tests/                        # unit tests for simulation, training, deployment, and FP5D
 └── src/unitree_dex5s_pen_spin/
     ├── viewer.py                 # Viser scene and interactive playback controls
     ├── assets/                   # cylindrical pen, USD resources, dex5s_sysid_v2.json
     ├── backend/                  # Isaac Lab / Newton environment conversion, contacts, randomization
+    ├── deploy/                   # 50 Hz real-robot DDS control loop, policy runner, and pose adapter
+    ├── fp5d/                     # RealSense D435i stream, SAM segmentation, and 5D pose observer
     ├── hand/                     # Dex5s configuration, calibrated dynamics, limits and friction
     ├── rl/                       # SuperMimic world model, actor-critic, replay buffer, runner
     └── tasks/pen_spin/           # motion loading, task configuration, tracking and rewards
@@ -232,7 +245,7 @@ unitree_dex5s_pen_spin/
 
 - [SuperMimic](https://github.com/HybridRobotics/supermimic) and [supermimic_vibed](https://github.com/zita-ch/supermimic_vibed) for reference implementations of world-model and policy training.
 - [Isaac Lab](https://github.com/isaac-sim/IsaacLab), [Newton](https://github.com/newton-physics/newton), and [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp) for GPU-accelerated simulation.
-- [SAM 3](https://github.com/facebookresearch/sam3) and [FoundationPose](https://github.com/NVlabs/FoundationPose) for pen segmentation and pose tracking on the physical robot.
+- [SAM](https://github.com/facebookresearch/sam2) and [FoundationPose](https://github.com/NVlabs/FoundationPose) for pen segmentation and pose tracking on the physical robot.
 
 <a id="licensing"></a>
 

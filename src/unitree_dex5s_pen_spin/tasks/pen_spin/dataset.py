@@ -40,6 +40,14 @@ def _safe_id(name: object) -> bool:
     return isinstance(name, str) and name not in ("", ".", "..") and not any(c in name for c in "/\\\0")
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _group(folder: Path, verify: bool) -> tuple[float, list[MotionClip]]:
     fields = {"group_id", "group_name", "frame_dt", "clip_count", "clips"}
     doc = _manifest(folder / "index.json", "dex5s_pen_clips:1", fields)
@@ -79,10 +87,8 @@ def _group(folder: Path, verify: bool) -> tuple[float, list[MotionClip]]:
         digest = row["sha256"]
         if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
             raise ValueError(f"Invalid SHA-256 for {path}")
-        if verify:
-            with path.open("rb") as stream:
-                if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
-                    raise ValueError(f"SHA-256 mismatch for {path}")
+        if verify and _sha256_file(path) != digest:
+            raise ValueError(f"SHA-256 mismatch for {path}")
         clips.append(MotionClip(f"{folder.name}/{key}", path, digest))
     if remaining:
         raise ValueError(f"Unindexed files in {folder}: {sorted(remaining)}")

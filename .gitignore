@@ -2,6 +2,8 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+.pytest_cache/
+dex5s_palm_color.json
 .ruff_cache/
 .vscode/
 .idea/

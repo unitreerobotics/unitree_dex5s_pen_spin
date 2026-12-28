@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from unitree_dex5s_pen_spin.hand.profiles import BETA_20261103
+from unitree_dex5s_pen_spin.hand.profiles import PRODUCTION_DEX5S
 
 try:
     from isaaclab.utils import configclass
@@ -25,7 +25,7 @@ class ControlCfg:
 class HandDynamicsCfg:
     friction_model: str = "stribeck"
     friction_transition_speed: float = 0.05
-    parameters_path: str = str(BETA_20261103.parameters_path)
+    parameters_path: str = str(PRODUCTION_DEX5S.parameters_path)
 
 
 @configclass

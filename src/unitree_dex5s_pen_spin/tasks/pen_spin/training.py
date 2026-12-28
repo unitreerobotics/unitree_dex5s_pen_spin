@@ -7,7 +7,7 @@ from pathlib import Path
 
 def verify_hand_assets(config):
     """Pin both the geometry and the fitted parameters used for training."""
-    from unitree_dex5s_pen_spin.hand.profiles import BETA_20261103 as hand
+    from unitree_dex5s_pen_spin.hand.profiles import PRODUCTION_DEX5S as hand
 
     for path, digest in (
         (hand.usd_path, hand.usd_sha256),

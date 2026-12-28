@@ -29,7 +29,7 @@ from unitree_dex5s_pen_spin.backend.runtime import (
     shape_field,
 )
 from unitree_dex5s_pen_spin.backend.terms import MetricsTermCfg
-from unitree_dex5s_pen_spin.hand.profiles import BETA_20261103
+from unitree_dex5s_pen_spin.hand.profiles import PRODUCTION_DEX5S
 
 from .config.constants import (
     TRACKING_JOINT_NAMES,
@@ -47,7 +47,7 @@ DEX5S_SILICONE_CONTACT_TIMECONST = 0.010
 DEX5S_PEN_CONTACT_TIMECONST = 0.010
 DEX5S_METAL_CONTACT_DAMPING_RATIO = 1.0
 DEX5S_CONTACT_DAMPING_RATIO = 1.5
-DEX5S_MAX_DROP_BELOW_PALM_M = 0.07  # The threshold is about 25 mm above the table on this mount.
+DEX5S_MAX_DROP_BELOW_PALM_M = 0.07  # The threshold is about 25 mm above the table at the fixed hand height.
 FLIPPED_JOINTS = frozenset(
     ("right_thumb_pitch_joint", "right_little_finger_pitch_joint", "right_little_finger_roll1_joint")
 )
@@ -85,7 +85,7 @@ def dex5s_robot(motion, *, mesh_variants=False):
     pos = motion.fixed_wrist_pose_w[:3]
     x, y, z, w = motion.fixed_wrist_pose_w[3:]
     robot = get_dex5s_hand_cfg(
-        usd_path=BETA_20261103.usd_path,
+        usd_path=PRODUCTION_DEX5S.usd_path,
         prim_path="{ENV_REGEX_NS}/robot",
         init_pos=pos,
         init_rot=(w, x, y, z),
@@ -219,6 +219,7 @@ def apply_contact_materials(
     from unitree_dex5s_pen_spin.hand.parameters import RandomizationContactCfg
     from unitree_dex5s_pen_spin.hand.physics.contact_materials import (
         apply_pair_materials,
+        sync_split_hand_shape_values,
     )
 
     evaluation = env.command_manager.get_term("motion").cfg.evaluation
@@ -285,6 +286,7 @@ def apply_contact_materials(
                 mask = torch.zeros(env.num_envs, device=env.device, dtype=torch.bool)
                 mask[ids[selected]] = True
                 env.dex5s_low_torsion_worlds = mask
+        sync_split_hand_shape_values(hand, values)
         hand_mu[ids] = torch.where(collision, values, hand_mu[ids])
         shape_field(env, obj, field)[ids] = 0.0
     if randomize_contacts:

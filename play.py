@@ -1,6 +1,8 @@
 """Run the Dex5s actor in Newton and display the rollout in Viser."""
 
 import argparse
+import math
+from contextlib import closing, nullcontext
 from pathlib import Path
 
 from unitree_dex5s_pen_spin.rl.policy import ROOT, load_policy
@@ -60,6 +62,12 @@ def main():
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--reference", action="store_true", help="Overlay the target pen in green.")
     parser.add_argument(
+        "--pose-endpoint", help="Subscribe to FP5D for the actor's palm-local pen observation."
+    )
+    parser.add_argument(
+        "--pose-max-age", type=float, default=0.14, help="Maximum FP5D acquisition age in seconds."
+    )
+    parser.add_argument(
         "--steps", type=int, default=0, help="Stop after N simulation steps. Default loops forever."
     )
     args = parser.parse_args()
@@ -67,6 +75,8 @@ def main():
         parser.error(f"Missing {args.checkpoint}. Supply --checkpoint /path/to/model_final.pt")
     if args.steps < 0 or not 1 <= args.port <= 65535:
         parser.error("Use a nonnegative step count and a port from 1 to 65535.")
+    if not math.isfinite(args.pose_max_age) or args.pose_max_age <= 0:
+        parser.error("--pose-max-age must be finite and positive")
 
     import warp as wp
     from isaaclab.app import launch_simulation
@@ -80,7 +90,13 @@ def main():
         try:
             from unitree_dex5s_pen_spin.viewer import show_policy
 
-            show_policy(env, actor, args.clip, args.port, args.steps, args.reference)
+            source = nullcontext()
+            if args.pose_endpoint is not None:
+                from unitree_dex5s_pen_spin.fp5d.poses import PoseReceiver
+
+                source = closing(PoseReceiver(args.pose_endpoint, args.clip, args.pose_max_age))
+            with source as receiver:
+                show_policy(env, actor, args.clip, args.port, args.steps, args.reference, receiver)
         finally:
             env.close()
 

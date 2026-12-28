@@ -5,7 +5,7 @@
   "recipe_path": "data/recipe.json",
   "clips_root": "data",
   "dex5s_training_profile": "contact-context-curriculum",
-  "dex5s_parameters_sha256": "14b96a5c3a1d792e1f619c1521b641bcd26f6d1153a5c7ed0480b950a75c6f88",
+  "dex5s_parameters_sha256": "bb1bcbee6dbf5d601f49b953bb5ee0dfb177f048d77dd4ce7a9cb673c82f76fa",
   "pen_mass_range_g": [
     20.0,
     75.0
@@ -90,7 +90,7 @@
     0.0006
   ],
   "dex5s_start_library": "data/starts.json",
-  "dex5s_start_library_sha256": "f200dea3edd0fd665f7301101330bffacf319d87617d90da72924c0a4d122aa1",
+  "dex5s_start_library_sha256": "72881fdaf6bd516705c4b9924d60763eae3cb4ed0500dd5f0d4ce3f6d58d272d",
   "dex5s_measured_start_fraction": 0.2,
   "dex5s_synthetic_start_limits": [
     0.035,

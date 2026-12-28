@@ -12,13 +12,52 @@ _PAD_GEOM_NAME = re.compile(
 )
 
 
-def ordered_hand_shapes(hand):
-    """Preserve the 44 torsional friction columns in checkpoint order."""
+def canonical_hand_shape_groups(hand):
+    """Group geometry shape IDs by logical outer-surface collider name.
+
+    Ignores internal IMU geometry and collapses multi-part convex decomposition
+    suffixes (e.g. ``.../part_0``, ``..._part_1``). Groups are sorted by canonical
+    name and each group's shape IDs by original geom name so ``part_0`` is primary.
+    """
     names = list(hand.geom_names)
     ids = hand.indexing.shape_ids.tolist()
-    if len(names) != HAND_SURFACE_SLOT_COUNT or len(ids) != len(names):
-        raise ValueError("Expected 44 Dex5s collision geometries")
-    return [ids[i] for i in sorted(range(len(names)), key=names.__getitem__)]
+    if len(ids) != len(names):
+        raise ValueError("Mismatched Dex5s collision geometry names and shape IDs")
+    grouped: dict[str, list[tuple[str, int]]] = {}
+    for name, shape_id in zip(names, ids):
+        if "right_imu_link" in name.lower():
+            continue
+        canonical = re.sub(r"(?:/part_[0-9]+|_part_[0-9]+)$", "", name)
+        grouped.setdefault(canonical, []).append((name, shape_id))
+    return [
+        (canonical, [shape_id for _, shape_id in sorted(grouped[canonical])])
+        for canonical in sorted(grouped)
+    ]
+
+
+def ordered_hand_shapes(hand):
+    """Preserve the 44 logical outer-surface torsional friction slots in checkpoint order.
+
+    The production USD splits the palm and palm-silicone colliders into two convex
+    parts each and adds an internal ``right_imu_link`` collider (47 total). Ignore
+    internal IMU geometry and keep the primary representative slot for multi-part
+    palm hulls so the 44 outer-surface slots stay aligned.
+    """
+    groups = canonical_hand_shape_groups(hand)
+    if len(groups) != HAND_SURFACE_SLOT_COUNT:
+        raise ValueError(
+            f"Expected {HAND_SURFACE_SLOT_COUNT} Dex5s outer collision slots, "
+            f"got {len(groups)} from {len(hand.geom_names)} geometries"
+        )
+    return [shape_ids[0] for _, shape_ids in groups]
+
+
+def sync_split_hand_shape_values(hand, values):
+    """Copy each multi-part collider's primary value onto its sibling shapes in place."""
+    for _, shape_ids in canonical_hand_shape_groups(hand):
+        if len(shape_ids) > 1:
+            values[..., shape_ids[1:]] = values[..., shape_ids[:1]]
+    return values
 
 
 def is_dex5s_pad_geom(name: str) -> bool:

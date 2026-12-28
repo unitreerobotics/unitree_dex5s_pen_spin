@@ -10,11 +10,11 @@ from isaaclab.utils.math import combine_frame_transforms
 from pxr import Usd, UsdGeom
 
 from .assets.pen import PEN_DIAMETER_M, PEN_LENGTH_M
-from .hand.profiles import BETA_20261103
+from .hand.profiles import PRODUCTION_DEX5S
 
 
 def add_hand(scene, hand):
-    stage = Usd.Stage.Open(str(BETA_20261103.usd_path))
+    stage = Usd.Stage.Open(str(PRODUCTION_DEX5S.usd_path))
     transforms = UsdGeom.XformCache()
     frames = {}
     for prim in stage.Traverse():
@@ -72,8 +72,27 @@ def set_pose(frame, pose):
     frame.wxyz = pose[[6, 3, 4, 5]]
 
 
+def set_palm_pose(frame, wrist, obj):
+    pos, quat = combine_frame_transforms(wrist[:, :3], wrist[:, 3:], obj[:, :3], obj[:, 3:])
+    set_pose(frame, torch.cat((pos, quat), -1)[0].cpu().numpy())
+
+
+def live_observation(policy, manager, pose, pos_bound_m):
+    """Replace only the measured pen, preserving the pen target in the motion command."""
+    from .tasks.pen_spin.mdp.observations import encode_pen_pose
+
+    index = manager.active_terms["policy"].index("object_pose")
+    dims = manager.group_obs_term_dim["policy"]
+    start = sum(shape[0] for shape in dims[:index])
+    if tuple(dims[index]) != (6,) or policy.shape[0] != 1:
+        raise ValueError("FP5D playback requires one environment with a six-value object_pose")
+    result = policy.clone()
+    result[:, start : start + 6] = encode_pen_pose(pose, pos_bound_m=pos_bound_m)
+    return result
+
+
 @torch.no_grad()
-def show_policy(env, actor, clip, port, steps, reference):
+def show_policy(env, actor, clip, port, steps, reference, receiver=None):
     motion = env.command_manager.get_term("motion")
     clips = [key.split("/")[-1] for key in motion.clip_ids]
     hand, pen = env.scene["robot"], env.scene["object"]
@@ -83,7 +102,11 @@ def show_policy(env, actor, clip, port, steps, reference):
         frames = add_hand(server.scene, hand)
         actual = add_pen(server.scene, "/pen")
         target = add_pen(server.scene, "/reference", reference=True)
-        selection = server.gui.add_dropdown("Motion", options=clips, initial_value=clip)
+        selection = server.gui.add_dropdown(
+            "Motion", options=clips, initial_value=clip, disabled=receiver is not None
+        )
+        if receiver is not None:
+            status = server.gui.add_text("FP5D", initial_value="Waiting for FP5D", disabled=True)
         paused = server.gui.add_checkbox("Pause", initial_value=False)
         overlay = server.gui.add_checkbox("Reference pen", initial_value=reference)
         speed = server.gui.add_slider("Speed", min=0.25, max=2.0, step=0.25, initial_value=1.0)
@@ -108,8 +131,21 @@ def show_policy(env, actor, clip, port, steps, reference):
                 motion.playback_clip = clips.index(selection.value)
                 obs, _ = env.reset()
                 print(f"Playing {selection.value}", flush=True)
-            if not paused.value:
-                obs, _, terminated, timeout, _ = env.step(actor(obs["policy"]))
+            policy = obs["policy"]
+            measured = None
+            if receiver is not None:
+                pose = receiver.latest()
+                text = receiver.error if pose is None else "Live pen / simulated hand"
+                if text != status.value:
+                    status.value = text
+                    print(text, flush=True)
+                if pose is not None:
+                    measured = policy.new_tensor(pose).unsqueeze(0)
+                    policy = live_observation(
+                        policy, env.observation_manager, measured, motion.cfg.pos_bound_m
+                    )
+            if not paused.value and (receiver is None or measured is not None):
+                obs, _, terminated, timeout, _ = env.step(actor(policy))
                 count += 1
                 if terminated.item() or timeout.item():
                     print("Reset after termination" if terminated.item() else "End of episode", flush=True)
@@ -117,12 +153,15 @@ def show_policy(env, actor, clip, port, steps, reference):
             with server.atomic():
                 for index, frame in frames.items():
                     set_pose(frame, poses[index])
-                set_pose(actual, pen.data.root_link_pose_w.torch[0].cpu().numpy())
+                if receiver is None:
+                    set_pose(actual, pen.data.root_link_pose_w.torch[0].cpu().numpy())
+                else:
+                    actual.visible = measured is not None
+                    if measured is not None:
+                        set_palm_pose(actual, motion.wrist_pose_w, measured)
                 target.visible = overlay.value
                 if target.visible:
-                    wrist, obj = motion.wrist_pose_w, motion.object_pose
-                    pos, quat = combine_frame_transforms(wrist[:, :3], wrist[:, 3:], obj[:, :3], obj[:, 3:])
-                    set_pose(target, torch.cat((pos, quat), -1)[0].cpu().numpy())
+                    set_palm_pose(target, motion.wrist_pose_w, motion.object_pose)
             time.sleep(max(0, env.step_dt / speed.value - (time.monotonic() - start)))
     finally:
         server.stop()

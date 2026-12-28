@@ -11,7 +11,7 @@ FRICTION_MATERIAL_VALUES = {"silicone": 0.8, "skeleton": 0.1}
 
 
 def classify_friction_material(shape_name: str, bound_material_names=()) -> str:
-    """Classify a beta hand collider by shape or bound material."""
+    """Classify a Dex5s hand collider by shape or bound material."""
     if "silicone" in str(shape_name).lower():
         return "silicone"
     names = {str(name).rsplit("/", 1)[-1].lower() for name in bound_material_names}
@@ -87,7 +87,7 @@ def _bind_friction_materials(prim, prim_path):
                 binding = shape.GetRelationship(relationship)
                 if binding and binding.GetTargets():
                     bound.extend(str(target) for target in binding.GetTargets())
-            kind = classify_friction_material(shape.GetName(), bound)
+            kind = classify_friction_material(str(shape.GetPath()), bound)
             UsdShade.MaterialBindingAPI.Apply(shape).Bind(materials[kind], materialPurpose="physics")
     return prim
 
@@ -162,7 +162,7 @@ def get_dex5s_hand_cfg(
     class Dex5sFittedArticulationCfg(ArticulationCfg):
         # Declared fields: Isaac Lab's dataclass-based copy drops dynamic attributes.
         dex5s_dynamics_profile: str = "sysid_v2"
-        dex5s_hand_profile: str = "beta_20261103"
+        dex5s_hand_profile: str = "dex5s_production"
         dex5s_joint_friction: str = "native"
         dex5s_friction_transition_speed: float = 0.05
         dex5s_joint_limit_parameters: dict = {}

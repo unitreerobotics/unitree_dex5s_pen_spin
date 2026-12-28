@@ -1,4 +1,5 @@
 {
+  "schema": "unitree_dex5s_sysid_v2",
   "joint_friction": "stribeck",
   "friction_transition_speed": 0.05,
   "joint_limit_scale_mode": "centered_half_range_v1",
@@ -7,12 +8,12 @@
       "name": "right_thumb_pitch_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.5700000524520874,
+        -1.570000041628963,
         0.0
       ],
       "joint_limits_rad": [
-        -1.5041231600002734,
-        0.03419646701127693
+        -1.570000041628963,
+        0.0
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -26,27 +27,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.0831181091014237,
-        "damping": 0.11516270492318892,
-        "effort_limit": 1.3941995628810955,
-        "armature": 0.0007282806094315162,
-        "friction": 0.2629030189235142,
-        "dynamic_friction": 0.0382522782251807,
-        "viscous_friction": 0.008890199209903991,
-        "joint_lower_limit_scale": 0.9160803945847964,
-        "joint_upper_limit_scale": 1.0435623769029403
+        "stiffness": 1.1492272490654827,
+        "damping": 0.11514362842828059,
+        "effort_limit": 1.46,
+        "armature": 0.0012797788481635206,
+        "friction": 0.25463590955216125,
+        "dynamic_friction": 0.12491829605769794,
+        "viscous_friction": 0.0016748809814637424,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_thumb_roll_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.5700000524520874,
-        0.1300000101327896
+        -1.570000041628963,
+        0.1300000031819403
       ],
       "joint_limits_rad": [
-        -1.4425000477582217,
-        0.14032901664528727
+        -1.570000041628963,
+        0.1300000031819403
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -60,27 +61,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.6223366490444158,
-        "damping": 0.10423634282545916,
-        "effort_limit": 1.3351004872771313,
-        "armature": 0.0012289958974396784,
-        "friction": 0.29136335869906804,
-        "dynamic_friction": 0.11418859115059284,
-        "viscous_friction": 0.002998043835217052,
-        "joint_lower_limit_scale": 0.85,
-        "joint_upper_limit_scale": 1.0121517719202813
+        "stiffness": 1.90647423228185,
+        "damping": 0.11479726381210868,
+        "effort_limit": 1.46,
+        "armature": 0.0010522150866245329,
+        "friction": 0.1068164188383339,
+        "dynamic_friction": 0.10639397699649977,
+        "viscous_friction": 0.010431553003065175,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_thumb_yaw1_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        0.0,
-        1.5700000524520874
+        -0.1749999937203624,
+        1.570000041628963
       ],
       "joint_limits_rad": [
-        -0.023980425354515174,
-        1.5901763659152626
+        -0.1749999937203624,
+        1.570000041628963
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -94,27 +95,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.9251894966289917,
-        "damping": 0.08788164231410975,
-        "effort_limit": 1.3924991164502598,
-        "armature": 0.0009992607438330857,
-        "friction": 0.18385439990183894,
-        "dynamic_friction": 0.09644166965379458,
-        "viscous_friction": 0.0019412440612287295,
-        "joint_lower_limit_scale": 1.0305483115329348,
-        "joint_upper_limit_scale": 1.0257023092854844
+        "stiffness": 1.731001083519041,
+        "damping": 0.112157606308276,
+        "effort_limit": 1.46,
+        "armature": 0.001017505285085791,
+        "friction": 0.21575927580299514,
+        "dynamic_friction": 0.05091073350683158,
+        "viscous_friction": 0.004302932269548552,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_thumb_yaw2_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.5713750768601416,
-        0.09741875731115357
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -128,27 +129,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.2212071195934517,
-        "damping": 0.08021215748275322,
-        "effort_limit": 0.7139876417916668,
-        "armature": 0.0002124329958825251,
-        "friction": 0.3101131819229965,
-        "dynamic_friction": 0.05501562974021913,
-        "viscous_friction": 0.004353943942889,
-        "joint_lower_limit_scale": 0.9424557067899892,
-        "joint_upper_limit_scale": 1.032448233054358
+        "stiffness": 1.88420384540991,
+        "damping": 0.10407614511908145,
+        "effort_limit": 0.75,
+        "armature": 0.0002458174379033598,
+        "friction": 0.10615503176853451,
+        "dynamic_friction": 0.042953512225359675,
+        "viscous_friction": 0.011999999999999999,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_thumb_yaw3_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.6297188221359566,
-        0.11173809422625398
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -162,27 +163,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.122650542666548,
-        "damping": 0.09652161877694439,
+        "stiffness": 1.8508212873430696,
+        "damping": 0.10311187593038994,
         "effort_limit": 0.75,
-        "armature": 0.0001219229638119567,
-        "friction": 0.12642391684136117,
-        "dynamic_friction": 0.03271707510270047,
-        "viscous_friction": 0.005524312534486807,
-        "joint_lower_limit_scale": 1.0115015589804135,
-        "joint_upper_limit_scale": 1.049394193849829
+        "armature": 0.00021386277308114347,
+        "friction": 0.0886155764904104,
+        "dynamic_friction": 0.02983981478043992,
+        "viscous_friction": 0.001940979466794038,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_index_finger_roll1_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -0.05000000074505806,
-        1.7100000381469727
+        -0.050000000583640236,
+        1.7100000232894474
       ],
       "joint_limits_rad": [
-        -0.025122371105475754,
-        1.6543845402464508
+        -0.050000000583640236,
+        1.7100000232894474
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -196,27 +197,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.1237321964347746,
-        "damping": 0.10462149524020077,
-        "effort_limit": 1.3880672538200873,
-        "armature": 0.0003666215626137631,
-        "friction": 0.23297665029162073,
-        "dynamic_friction": 0.05264859871887551,
-        "viscous_friction": 0.0037512622628101053,
-        "joint_lower_limit_scale": 0.9717299669433604,
-        "joint_upper_limit_scale": 0.9368005719641536
+        "stiffness": 2.1324189479024067,
+        "damping": 0.12463707643133264,
+        "effort_limit": 1.46,
+        "armature": 0.0013474869383125064,
+        "friction": 0.1436133392785201,
+        "dynamic_friction": 0.07261684765601319,
+        "viscous_friction": 0.009911688252736804,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_index_finger_yaw_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -0.3499999940395355,
-        0.3499999940395355
+        -0.3499999874407248,
+        0.3499999874407248
       ],
       "joint_limits_rad": [
-        -0.30828126806737266,
-        0.3079841626178131
+        -0.3499999874407248,
+        0.3499999874407248
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -230,27 +231,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.9531513510057104,
-        "damping": 0.09296630557743996,
-        "effort_limit": 0.689008004097993,
-        "armature": 0.00039801361430629383,
-        "friction": 0.057150926026322296,
-        "dynamic_friction": 0.042165796816973786,
-        "viscous_friction": 0.007038932714803244,
-        "joint_lower_limit_scale": 0.8808036380496327,
-        "joint_upper_limit_scale": 0.8799547653221491
+        "stiffness": 2.626234707812746,
+        "damping": 0.08294099925915477,
+        "effort_limit": 0.75,
+        "armature": 0.00030289668293219905,
+        "friction": 0.13507789182156696,
+        "dynamic_friction": 0.056995641912625766,
+        "viscous_friction": 0.0027689218416015434,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_index_finger_roll2_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.5837174800900828,
-        0.0052662300278052965
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -264,27 +265,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.174123363910524,
-        "damping": 0.08611388849817941,
+        "stiffness": 1.7287171093511517,
+        "damping": 0.114624782518205,
         "effort_limit": 0.75,
-        "armature": 0.00017850820230005574,
-        "friction": 0.05,
-        "dynamic_friction": 0.039592595310611385,
-        "viscous_friction": 0.001918244872090054,
-        "joint_lower_limit_scale": 0.9570621011011615,
-        "joint_upper_limit_scale": 0.9233919880755566
+        "armature": 0.0003960980371364366,
+        "friction": 0.12223992073104219,
+        "dynamic_friction": 0.029455726522500867,
+        "viscous_friction": 0.002105568117704894,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_index_finger_roll3_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.618401505466658,
-        0.08323018266262186
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -298,27 +299,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.388604724776348,
-        "damping": 0.09143423124997666,
-        "effort_limit": 0.7387764750476147,
-        "armature": 0.00025325062159577567,
-        "friction": 0.09763323852978206,
-        "dynamic_friction": 0.04668510230882568,
-        "viscous_friction": 0.0019896187096928577,
-        "joint_lower_limit_scale": 0.9981082848557142,
-        "joint_upper_limit_scale": 1.0156570205028832
+        "stiffness": 1.8825294181832772,
+        "damping": 0.11144705903217786,
+        "effort_limit": 0.75,
+        "armature": 6.0961481905978374e-05,
+        "friction": 0.19596087125436157,
+        "dynamic_friction": 0.04703114555789996,
+        "viscous_friction": 0.0016345286508435428,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_middle_finger_roll1_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -0.05000000074505806,
-        1.7100000381469727
+        -0.050000000583640236,
+        1.7100000232894474
       ],
       "joint_limits_rad": [
-        0.0071697277421981925,
-        1.5780000352300703
+        -0.050000000583640236,
+        1.7100000232894474
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -332,27 +333,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.3029153013698944,
-        "damping": 0.11500185168191626,
+        "stiffness": 2.153556457707857,
+        "damping": 0.12311918338568086,
         "effort_limit": 1.46,
-        "armature": 0.000603264121450743,
-        "friction": 0.38874170275475245,
-        "dynamic_friction": 0.042395858465421064,
-        "viscous_friction": 0.00023205512299917405,
-        "joint_lower_limit_scale": 0.9350344008818929,
-        "joint_upper_limit_scale": 0.85
+        "armature": 0.0015259266541527133,
+        "friction": 0.1579898971845625,
+        "dynamic_friction": 0.08332250237211924,
+        "viscous_friction": 0.009154550520787922,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_middle_finger_yaw_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -0.3499999940395355,
-        0.3499999940395355
+        -0.3499999874407248,
+        0.3499999874407248
       ],
       "joint_limits_rad": [
-        -0.35720895252000584,
-        0.37208300560651875
+        -0.3499999874407248,
+        0.3499999874407248
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -366,27 +367,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.025164126797946,
-        "damping": 0.09400863526361404,
+        "stiffness": 2.7113379250573715,
+        "damping": 0.0880824263258265,
         "effort_limit": 0.75,
-        "armature": 0.0001219229638119567,
-        "friction": 0.07863617046740319,
-        "dynamic_friction": 0.024,
-        "viscous_friction": 0.004364661333231545,
-        "joint_lower_limit_scale": 1.0205970245806804,
-        "joint_upper_limit_scale": 1.063094319837299
+        "armature": 0.00030955251114727473,
+        "friction": 0.1347664964639828,
+        "dynamic_friction": 0.06040025345328617,
+        "viscous_friction": 0.002541431581891931,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_middle_finger_roll2_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.6197397738927635,
-        0.016779491130168973
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -400,27 +401,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.682906178075259,
-        "damping": 0.08316854260808025,
+        "stiffness": 1.8050299866002122,
+        "damping": 0.11879104027195762,
         "effort_limit": 0.75,
-        "armature": 0.00015457992195530196,
-        "friction": 0.05,
-        "dynamic_friction": 0.029594133240572196,
-        "viscous_friction": 0.00784176070472155,
-        "joint_lower_limit_scale": 0.9996920344676593,
-        "joint_upper_limit_scale": 0.9370171491025961
+        "armature": 0.00034118164551848553,
+        "friction": 0.12403108811901363,
+        "dynamic_friction": 0.028923634584506787,
+        "viscous_friction": 0.0022433749844051553,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_middle_finger_roll3_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.5576401402306674,
-        0.07983155725903737
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -434,27 +435,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.9336118970362945,
-        "damping": 0.11791588274930263,
-        "effort_limit": 0.6451906571571644,
-        "armature": 0.0001219229638119567,
-        "friction": 0.1749300469122698,
-        "dynamic_friction": 0.024,
-        "viscous_friction": 0.006720841013337248,
-        "joint_lower_limit_scale": 0.9262013439636005,
-        "joint_upper_limit_scale": 1.0116349786172076
+        "stiffness": 1.8950982009071056,
+        "damping": 0.1088961434795615,
+        "effort_limit": 0.75,
+        "armature": 6.0961481905978374e-05,
+        "friction": 0.1797068864292411,
+        "dynamic_friction": 0.05154367951360045,
+        "viscous_friction": 0.0016128280254022137,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_ring_finger_roll1_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -0.05000000074505806,
-        1.7100000381469727
+        -0.050000000583640236,
+        1.7100000232894474
       ],
       "joint_limits_rad": [
-        -0.05514838816687838,
-        1.7376272153826395
+        -0.050000000583640236,
+        1.7100000232894474
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -468,27 +469,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.7847453928380315,
-        "damping": 0.07800717100001603,
-        "effort_limit": 1.2415459808858478,
-        "armature": 0.0010800748849349247,
-        "friction": 0.17201316174196368,
-        "dynamic_friction": 0.08718775492413082,
-        "viscous_friction": 0.0,
-        "joint_lower_limit_scale": 1.005850440122787,
-        "joint_upper_limit_scale": 1.031394518892237
+        "stiffness": 2.085290744949171,
+        "damping": 0.12237540831556439,
+        "effort_limit": 1.46,
+        "armature": 0.0015180904689761176,
+        "friction": 0.13611705989951778,
+        "dynamic_friction": 0.06930348055397438,
+        "viscous_friction": 0.009846478026119865,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_ring_finger_yaw_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -0.3499999940395355,
-        0.3499999940395355
+        -0.3499999874407248,
+        0.3499999874407248
       ],
       "joint_limits_rad": [
-        -0.3501214588598774,
-        0.3376004516970652
+        -0.3499999874407248,
+        0.3499999874407248
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -502,27 +503,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.8133200945302959,
-        "damping": 0.08695035276670747,
-        "effort_limit": 0.6130730965773006,
-        "armature": 0.00013322987497072332,
-        "friction": 0.07952404839116327,
-        "dynamic_friction": 0.024,
-        "viscous_friction": 0.0014385320350997237,
-        "joint_lower_limit_scale": 1.000347042349744,
-        "joint_upper_limit_scale": 0.9645727355610478
+        "stiffness": 2.484516371836853,
+        "damping": 0.08314891252024192,
+        "effort_limit": 0.75,
+        "armature": 0.0003411355489861556,
+        "friction": 0.1372398481205685,
+        "dynamic_friction": 0.06750210438325495,
+        "viscous_friction": 0.0026046955525147863,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_ring_finger_roll2_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.5559513853703237,
-        0.040795874028108504
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -536,27 +537,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.1657663447253217,
-        "damping": 0.06999999999999999,
-        "effort_limit": 0.6787033761883569,
-        "armature": 0.00028658944734674495,
-        "friction": 0.05231169172680451,
-        "dynamic_friction": 0.05231169172680451,
-        "viscous_friction": 0.004735872259302782,
-        "joint_lower_limit_scale": 0.9242028175076467,
-        "joint_upper_limit_scale": 0.9654389039261957
+        "stiffness": 1.7807148883319648,
+        "damping": 0.11665653870103818,
+        "effort_limit": 0.75,
+        "armature": 0.0003641476639256796,
+        "friction": 0.11680659398621256,
+        "dynamic_friction": 0.0317867371997428,
+        "viscous_friction": 0.001992861383223133,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_ring_finger_roll3_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.5835427584384885,
-        0.07581170113527573
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -570,27 +571,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.5732051755888208,
-        "damping": 0.0842278451179905,
-        "effort_limit": 0.6984480047588278,
-        "armature": 0.00014628532112775404,
-        "friction": 0.07735075762793989,
-        "dynamic_friction": 0.034920047650380204,
-        "viscous_friction": 0.0,
-        "joint_lower_limit_scale": 0.9568553299164626,
-        "joint_upper_limit_scale": 1.0068777524495027
+        "stiffness": 1.891915881579771,
+        "damping": 0.10769653441275187,
+        "effort_limit": 0.75,
+        "armature": 6.197273818003462e-05,
+        "friction": 0.18915405229345794,
+        "dynamic_friction": 0.050306793929806526,
+        "viscous_friction": 0.0018317443350357012,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_little_finger_pitch_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -0.4300000071525574,
+        -0.4300000150061601,
         0.0
       ],
       "joint_limits_rad": [
-        -0.4050638363751381,
-        -0.018874448791271127
+        -0.4300000150061601,
+        0.0
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -604,27 +605,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.2369084988811934,
-        "damping": 0.11486460869862657,
-        "effort_limit": 0.692598903235524,
-        "armature": 0.00026298892992189445,
-        "friction": 0.05,
-        "dynamic_friction": 0.02999489774647397,
-        "viscous_friction": 0.0016734162428479833,
-        "joint_lower_limit_scale": 0.8840178122668156,
-        "joint_upper_limit_scale": 0.912211867547366
+        "stiffness": 1.0,
+        "damping": 0.07803560756767333,
+        "effort_limit": 0.75,
+        "armature": 0.00022212041419419266,
+        "friction": 0.06420154217173607,
+        "dynamic_friction": 0.06420154217173607,
+        "viscous_friction": 0.001467445973432842,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_little_finger_roll1_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.7100000381469727,
-        0.05000000074505806
+        -1.7100000232894474,
+        0.050000000583640236
       ],
       "joint_limits_rad": [
-        -1.7539977407267293,
-        0.12261920720709282
+        -1.7100000232894474,
+        0.050000000583640236
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -638,27 +639,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.401775671074452,
-        "damping": 0.08565303324310264,
-        "effort_limit": 1.3741631509787076,
-        "armature": 0.0007893085691544866,
-        "friction": 0.2293344293008017,
-        "dynamic_friction": 0.06095899953718588,
-        "viscous_friction": 0.002739505305817992,
-        "joint_lower_limit_scale": 1.0499973881903486,
-        "joint_upper_limit_scale": 1.0825218237014933
+        "stiffness": 2.153455965527187,
+        "damping": 0.13276057832642527,
+        "effort_limit": 1.46,
+        "armature": 0.0017669202943258273,
+        "friction": 0.19733698093753876,
+        "dynamic_friction": 0.0785048259060573,
+        "viscous_friction": 0.006542405214804166,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_little_finger_yaw_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -0.3499999940395355,
-        0.3499999940395355
+        -0.3499999874407248,
+        0.3499999874407248
       ],
       "joint_limits_rad": [
-        -0.31241520456047167,
-        0.3602804678546202
+        -0.3499999874407248,
+        0.3499999874407248
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -672,27 +673,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.2715818644695958,
-        "damping": 0.11250210760520699,
-        "effort_limit": 0.665999261349341,
-        "armature": 0.00027952022629791374,
-        "friction": 0.08007856642367471,
-        "dynamic_friction": 0.031096484101244503,
-        "viscous_friction": 0.0025462142037610274,
-        "joint_lower_limit_scale": 0.8926148853739171,
-        "joint_upper_limit_scale": 1.0293727828290289
+        "stiffness": 2.3287962088015397,
+        "damping": 0.07767197631249648,
+        "effort_limit": 0.75,
+        "armature": 0.00019005428504919746,
+        "friction": 0.12268450359882789,
+        "dynamic_friction": 0.04719487595360629,
+        "viscous_friction": 0.00245115670994047,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_little_finger_roll2_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.6413012052514073,
-        0.0231240755180466
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -706,27 +707,27 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 1.962773182536444,
-        "damping": 0.11299338707187029,
-        "effort_limit": 0.7221274677122375,
-        "armature": 0.00019905047970187557,
-        "friction": 0.13052276671029325,
-        "dynamic_friction": 0.024,
-        "viscous_friction": 0.002121301362257842,
-        "joint_lower_limit_scale": 1.0252085212061273,
-        "joint_upper_limit_scale": 0.9445255329710665
+        "stiffness": 1.5561268490172655,
+        "damping": 0.11435454168263282,
+        "effort_limit": 0.75,
+        "armature": 0.00036326300600601736,
+        "friction": 0.11800386525221929,
+        "dynamic_friction": 0.03328531606254977,
+        "viscous_friction": 0.0019615869677205473,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     },
     {
       "name": "right_little_finger_roll3_joint",
       "identified": true,
       "joint_limits_reference_rad": [
-        -1.6200000047683716,
-        0.07000000029802322
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "joint_limits_rad": [
-        -1.591415659927271,
-        0.1019932991438086
+        -1.619999958988819,
+        0.06999999915262065
       ],
       "baseline": {
         "stiffness": 2.0,
@@ -740,17 +741,16 @@
         "joint_upper_limit_scale": 1.0
       },
       "fitted": {
-        "stiffness": 2.2047703917453902,
-        "damping": 0.1008585099524014,
-        "effort_limit": 0.7284829796778951,
-        "armature": 0.00017903906111756596,
-        "friction": 0.09035621739082285,
-        "dynamic_friction": 0.04458753777792153,
-        "viscous_friction": 0.007526839183915954,
-        "joint_lower_limit_scale": 0.9661723730705225,
-        "joint_upper_limit_scale": 1.0378618920116849
+        "stiffness": 1.9606753882643253,
+        "damping": 0.12216592717129761,
+        "effort_limit": 0.75,
+        "armature": 6.19411475698319e-05,
+        "friction": 0.2034099877832924,
+        "dynamic_friction": 0.046447832615539794,
+        "viscous_friction": 0.001973276949411045,
+        "joint_lower_limit_scale": 1.0,
+        "joint_upper_limit_scale": 1.0
       }
     }
-  ],
-  "schema": "unitree_dex5s_sysid_v2"
+  ]
 }

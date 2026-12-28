@@ -1,12 +1,12 @@
-"""Bind the beta hand to its measured parameters and pinned geometry."""
+"""Bind the Dex5s right hand to its measured parameters and pinned geometry."""
 
 from dataclasses import dataclass
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
-_BETA = ASSETS / "resources/dex5s_right"
+_HAND_DIR = ASSETS / "resources/dex5s_right"
 
-BETA_20261103_USD_SHA256 = "a830dd571b34ced052ace84b6d0f981e758c9fe6b178a07bffaee2206b0701f1"
+DEX5S_RIGHT_USD_SHA256 = "c1f1ad036fc641be49c5e4161d3d2f82ed47853f2d1d2cdcab68e98804571a92"
 
 
 @dataclass(frozen=True)
@@ -20,12 +20,12 @@ class HandProfile:
     usd_sha256: str
 
 
-BETA_20261103 = HandProfile(
-    name="beta_20261103",
-    revision="20261103",
+PRODUCTION_DEX5S = HandProfile(
+    name="dex5s_production",
+    revision="production_palm_split",
     schema="unitree_dex5s_sysid_v2",
     dynamics_model="stribeck",
     parameters_path=ASSETS / "dex5s_sysid_v2.json",
-    usd_path=_BETA / "dex5s_right_hand.usd",
-    usd_sha256=BETA_20261103_USD_SHA256,
+    usd_path=_HAND_DIR / "dex5s_right_hand.usd",
+    usd_sha256=DEX5S_RIGHT_USD_SHA256,
 )

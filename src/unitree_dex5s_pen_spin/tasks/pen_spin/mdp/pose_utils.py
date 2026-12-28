@@ -4,7 +4,7 @@ import torch
 
 
 def normalize_mount_pose(
-    pose, *, device=None, dtype=torch.float32, label: str = "mount pose"
+    pose, *, device=None, dtype=torch.float32, label: str = "wrist pose"
 ) -> torch.Tensor:
     transform = torch.as_tensor(pose, dtype=dtype, device=device)
     if transform.shape != (7,) or not transform.isfinite().all():
