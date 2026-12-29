@@ -196,11 +196,7 @@ def test_wire_joint_order_and_index_mapping():
         assert config.WIRE_TO_MODEL_INDEX[wire_index] == model_index
     assert sorted(config.JOINT_TO_WIRE_INDEX) == list(range(22))
     assert sorted(config.WIRE_TO_MODEL_INDEX) == list(range(22))
-    assert config.FLIPPED_JOINTS == (
-        "right_thumb_pitch_joint",
-        "right_little_finger_pitch_joint",
-        "right_little_finger_roll1_joint",
-    )
+    assert config.FLIPPED_JOINTS == ()
     assert set(config.FLIPPED_JOINTS) <= set(DEX5S_JOINT_ORDER)
 
 
@@ -338,16 +334,16 @@ def test_reference_clip_retargets_flipped_joints_and_clamps(clip_002, tmp_path):
         np.where(retargeted > limits[:, 1], limits[:, 1], retargeted),
     ).astype(np.float32)
     np.testing.assert_array_equal(clip_002.joint_pos, expected)
-    for name in config.FLIPPED_JOINTS:
+    for name in (
+        "right_thumb_pitch_joint",
+        "right_little_finger_pitch_joint",
+        "right_little_finger_roll1_joint",
+    ):
         index = DEX5S_JOINT_ORDER.index(name)
-        changed = raw[:, index] * signs[index]
-        unclamped = (changed > limits[index, 0]) & (changed < limits[index, 1])
+        unclamped = (raw[:, index] > limits[index, 0]) & (raw[:, index] < limits[index, 1])
         assert unclamped.any()
         np.testing.assert_array_equal(
-            clip_002.joint_pos[unclamped, index], changed[unclamped]
-        )
-        np.testing.assert_array_equal(
-            clip_002.joint_pos[unclamped, index], -raw[unclamped, index]
+            clip_002.joint_pos[unclamped, index], raw[unclamped, index]
         )
     # Exercise both lower and upper clamping explicitly with tightened joint-limit scales.
     tight_payload = json.loads(PRODUCTION_DEX5S.parameters_path.read_text(encoding="utf-8"))

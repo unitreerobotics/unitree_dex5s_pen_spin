@@ -87,11 +87,7 @@ WIRE_TO_MODEL_INDEX = np.array(
     [DEX5S_JOINT_ORDER.index(name) for name in WIRE_JOINT_ORDER], dtype=np.intp
 )
 
-FLIPPED_JOINTS = (
-    "right_thumb_pitch_joint",
-    "right_little_finger_pitch_joint",
-    "right_little_finger_roll1_joint",
-)
+FLIPPED_JOINTS = ()
 
 POSE_MAX_AGE_S = 0.50
 STATE_TIMEOUT_S = 0.2

@@ -48,9 +48,7 @@ DEX5S_PEN_CONTACT_TIMECONST = 0.010
 DEX5S_METAL_CONTACT_DAMPING_RATIO = 1.0
 DEX5S_CONTACT_DAMPING_RATIO = 1.5
 DEX5S_MAX_DROP_BELOW_PALM_M = 0.07  # The threshold is about 25 mm above the table at the fixed hand height.
-FLIPPED_JOINTS = frozenset(
-    ("right_thumb_pitch_joint", "right_little_finger_pitch_joint", "right_little_finger_roll1_joint")
-)
+FLIPPED_JOINTS = frozenset()
 
 
 def _spawn_dex5s_with_condim(

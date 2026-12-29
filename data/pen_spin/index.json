@@ -8,52 +8,52 @@
     {
       "clip_id": "clip_001",
       "file": "clip_001.npz",
-      "sha256": "af52084440d535da078ca2fba88bf4ca55d710f78a4370735b7a9257d34ca1f9"
+      "sha256": "b41ca450afa616c7fb8aeb08ba8cce853881a1134ca0f588b505a902bf39e375"
     },
     {
       "clip_id": "clip_002",
       "file": "clip_002.npz",
-      "sha256": "03772b73b8b5a5e408120ec72e69bef2ddca1dacd9984c955b1e7a2834b89d29"
+      "sha256": "fbf40a7a5e6726d8dc2942aaff9124721889cb9c14cdb843c53ce3d5157177b5"
     },
     {
       "clip_id": "clip_004",
       "file": "clip_004.npz",
-      "sha256": "695c8121881f82e9fb7fe832ebd33e6e429be98445407de43ee6fed1668e3e74"
+      "sha256": "77f65da6f5f4b43b5e7bf22b3a8cbca5db240fc41e85ed8d6781e1bbe2274e86"
     },
     {
       "clip_id": "clip_005",
       "file": "clip_005.npz",
-      "sha256": "f5917ed1c46542a81c64862007a08ca74e7f020d7e09bd34dbffee8ebc6a4494"
+      "sha256": "e574b8208aaa9bfb3fa8fdb818cdbacaba1aacd987880ad1617ea81a1bd800ba"
     },
     {
       "clip_id": "clip_006",
       "file": "clip_006.npz",
-      "sha256": "58507f66ed9979cea51e900806751ec04de4c6e4e8117f36a84597ebc84af1b7"
+      "sha256": "66ad5eec4c3a1805902ab2db2fd73caa5722dc33c90f720ebd1d1b6cb736da15"
     },
     {
       "clip_id": "clip_007",
       "file": "clip_007.npz",
-      "sha256": "81beecb8d02515697621090656b5a928d9ccf4161be227758265c5b0c1666933"
+      "sha256": "0237d188838b196137597644d86105df172c00f2c644abce1553f5924e0805fa"
     },
     {
       "clip_id": "clip_008",
       "file": "clip_008.npz",
-      "sha256": "798a976623f8198be5ab01caa781b3773f600e71cf055db17d4afba4cfdffca2"
+      "sha256": "c8cfb99383a802ec8ea7c7ae26b63b2741d0d33181d4f701436410ddf98147c4"
     },
     {
       "clip_id": "clip_009",
       "file": "clip_009.npz",
-      "sha256": "854da645b7f186cb09e607d1a8114c3cdc0a9af90d4b29890ab631febd8e150e"
+      "sha256": "1d510636f5e7adc8ef697ad28537d3749d6633275b810e92328e5adc5516b1f8"
     },
     {
       "clip_id": "clip_010",
       "file": "clip_010.npz",
-      "sha256": "c5d64c72c6856f2c7d9f1ac510f41f5ede7bd0076ab75862651a9dcdc1e96c57"
+      "sha256": "87ff82cf07f20bfbdcac5c6c0d5ceada58aa51ae3ab144209d5b5edb86253d2c"
     },
     {
       "clip_id": "clip_011",
       "file": "clip_011.npz",
-      "sha256": "ba9efda842e3a56a5347324aa170247c893c2898f9c0382850c867154b7d5af4"
+      "sha256": "8183055ff6f5906e6d4990ba3d126acd58b94a749b5eb6feb20d07499a193f2f"
     }
   ]
 }
