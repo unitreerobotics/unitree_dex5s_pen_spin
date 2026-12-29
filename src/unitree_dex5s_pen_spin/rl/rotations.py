@@ -52,6 +52,9 @@ def _canonical(q: torch.Tensor) -> torch.Tensor:
 
 def mat_to_quat(m: torch.Tensor) -> torch.Tensor:
     """Recover a unit quaternion with nonnegative scalar part, including at half turns."""
+    dtype = m.dtype
+    if dtype == torch.float16:
+        m = m.float()
     m00, m01, m02 = m[..., 0, :].unbind(-1)
     m10, m11, m12 = m[..., 1, :].unbind(-1)
     m20, m21, m22 = m[..., 2, :].unbind(-1)
@@ -77,7 +80,7 @@ def mat_to_quat(m: torch.Tensor) -> torch.Tensor:
     )
     row = index[..., None, None].expand_as(candidates[..., :1, :])
     q = candidates.gather(-2, row).squeeze(-2)
-    return _canonical(F.normalize(q, dim=-1))
+    return _canonical(F.normalize(q, dim=-1)).to(dtype)
 
 
 def axis_angle_to_mat(axis: torch.Tensor, angle: torch.Tensor) -> torch.Tensor:
@@ -91,6 +94,10 @@ def axis_angle_to_mat(axis: torch.Tensor, angle: torch.Tensor) -> torch.Tensor:
 
 def so3_exp(v: torch.Tensor) -> torch.Tensor:
     """Map rotation vectors to matrices, using Taylor coefficients near zero."""
+    # The small-angle threshold and denominator guard underflow in float16.
+    dtype = v.dtype
+    if dtype == torch.float16:
+        v = v.float()
     squared = v.square().sum(dim=-1)[..., None, None]
     small = squared < 1e-8
     theta = (squared + 1e-12).sqrt()
@@ -98,11 +105,14 @@ def so3_exp(v: torch.Tensor) -> torch.Tensor:
     b = torch.where(small, 0.5 - squared / 24, (1 - theta.cos()) / (squared + 1e-12))
     K = skew(v)
     identity = torch.eye(3, dtype=v.dtype, device=v.device)
-    return identity + a * K + b * mm(K, K)
+    return (identity + a * K + b * mm(K, K)).to(dtype)
 
 
 def quat_to_rotvec(q: torch.Tensor) -> torch.Tensor:
     """Return the shortest rotation vector for a quaternion."""
+    dtype = q.dtype
+    if dtype == torch.float16:
+        q = q.float()
     q = _canonical(q)
     w, vector = q[..., :1], q[..., 1:]
     s = torch.linalg.vector_norm(vector, dim=-1, keepdim=True)
@@ -111,7 +121,7 @@ def quat_to_rotvec(q: torch.Tensor) -> torch.Tensor:
     safe_w = w.clamp_min(1e-6)
     half_angle = torch.atan2(s, torch.where(small, safe_w, w))
     scale = torch.where(small, 2 / safe_w, 2 * half_angle / (s + 1e-12))
-    return vector * scale
+    return (vector * scale).to(dtype)
 
 
 def so3_log(R: torch.Tensor) -> torch.Tensor:

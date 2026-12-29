@@ -58,6 +58,12 @@ class RotationTests(unittest.TestCase):
             rtol=1e-11,
         )
 
+    def test_half_precision_identity_round_trip_and_gradient(self):
+        v = torch.zeros(3, dtype=torch.float16, requires_grad=True)
+        assert_close(rot.so3_exp(v), torch.eye(3, dtype=v.dtype))
+        jacobian = torch.autograd.functional.jacobian(lambda x: rot.so3_log(rot.so3_exp(x)), v)
+        assert_close(jacobian, torch.eye(3, dtype=v.dtype))
+
     def test_gradients_at_identity_and_half_turn(self):
         v = torch.zeros(3, dtype=torch.float64, requires_grad=True)
         jacobian = torch.autograd.functional.jacobian(lambda x: rot.so3_log(rot.so3_exp(x)), v)
