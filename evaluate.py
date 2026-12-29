@@ -50,7 +50,6 @@ def evaluate_clips(env, actor):
     import torch
 
     motion = env.command_manager.get_term("motion")
-    terms = env.termination_manager
     # The simulator resets finished rows inside step(). Capture their last frame first.
     frame = torch.empty_like(motion.time_steps)
 
@@ -58,6 +57,16 @@ def evaluate_clips(env, actor):
         frame.copy_(motion.time_steps)
 
     env.pre_reset_callbacks.append(capture_frame)
+    try:
+        return _evaluate_clips(env, actor, motion, frame)
+    finally:
+        env.pre_reset_callbacks.remove(capture_frame)
+
+
+def _evaluate_clips(env, actor, motion, frame):
+    import torch
+
+    terms = env.termination_manager
     results = []
     for index, clip in enumerate(motion.clip_ids):
         motion.playback_clip = index
