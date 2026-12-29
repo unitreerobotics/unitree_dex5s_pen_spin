@@ -97,6 +97,13 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The solid pen shows the pol
 - Load custom weights with `--checkpoint PATH`.
 - Press `Ctrl+C` to stop.
 
+To inspect the kinematic reference clips in `data/pen_spin`, use [view_kinematics.py](view_kinematics.py):
+
+```bash
+python view_kinematics.py --data data/pen_spin --raw
+```
+
+
 > [!TIP]
 > Running on a remote GPU server? Forward port `8080` from your local machine:
 > ```bash
@@ -219,6 +226,7 @@ unitree_dex5s_pen_spin/
 ├── requirements.txt              # Python dependencies
 ├── train.py                      # single-GPU training entry point (--smoke supported)
 ├── play.py                       # Newton rollout playback with interactive Viser viewer
+├── view_kinematics.py            # CPU-only Viser viewer for kinematic reference clips
 ├── evaluate.py                   # multi-clip benchmark evaluation (--disturbance 0 / 1)
 ├── deploy.py                     # 50 Hz real-robot deployment CLI (check / probe / run / export-onnx)
 ├── checkpoints/

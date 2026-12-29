@@ -34,6 +34,24 @@ AXIS_VECTORS = {
     "Y": np.array([0.0, 1.0, 0.0], dtype=np.float64),
     "Z": np.array([0.0, 0.0, 1.0], dtype=np.float64),
 }
+# Align raw human wrist axes (+X fingers, +Y thumb, -Z palm) to Dex5s palm (+Y fingers, +X thumb, +Z palm).
+RAW_WRIST_TO_PALM_ROT = Rotation.from_matrix(
+    np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, -1.0]], dtype=np.float64)
+)
+RAW_HAND_EDGES = (
+    # Thumb
+    (0, 1), (1, 2), (2, 3), (3, 4),
+    # Index
+    (0, 5), (5, 6), (6, 7), (7, 8),
+    # Middle
+    (0, 9), (9, 10), (10, 11), (11, 12),
+    # Ring
+    (0, 13), (13, 14), (14, 15), (15, 16),
+    # Pinky
+    (0, 17), (17, 18), (18, 19), (19, 20),
+    # Palm arch
+    (5, 9), (9, 13), (13, 17),
+)
 
 
 @dataclass(frozen=True)
@@ -60,6 +78,9 @@ class ClipData:
     pen_pos: np.ndarray  # (T, 3)
     pen_rot: Rotation  # length T
     keypoints: np.ndarray | None  # (T, K, 3)
+    raw_keypoints: np.ndarray | None  # (T, 21, 3) in display world frame
+    raw_pen_pos: np.ndarray | None  # (T, 3) in display world frame
+    raw_pen_rot: Rotation | None  # length T in display world frame
 
     @property
     def num_frames(self) -> int:
@@ -157,13 +178,38 @@ def load_clip(name: str, path: Path, dt: float, *, raw_world: bool = False) -> C
         pen = np.asarray(archive["object_pose_w"], dtype=np.float64)
         joint_names = tuple(str(x) for x in archive["joint_names"])
         link_pos_w = np.asarray(archive["link_pos_w"], dtype=np.float64) if "link_pos_w" in archive else None
+        raw_kp_local = (
+            np.asarray(archive["raw_hand_keypoints"], dtype=np.float64)
+            if "raw_hand_keypoints" in archive
+            else None
+        )
+        raw_obj_local = (
+            np.asarray(archive["raw_object_pose"], dtype=np.float64)
+            if "raw_object_pose" in archive
+            else None
+        )
 
     clip_palm_pos = wrist[:, :3]
     clip_palm_rot = _quat_wxyz_to_rot(wrist[:, 3:]) * Rotation.from_quat(CLIP_WRIST_TO_PALM_QUAT_XYZW)
     clip_pen_pos = pen[:, :3]
     clip_pen_rot = _quat_wxyz_to_rot(pen[:, 3:])
 
+    def _transform_raw(target_palm_pos: np.ndarray, target_palm_rot: Rotation):
+        raw_kp_w = None
+        raw_pen_pos_w = None
+        raw_pen_rot_w = None
+        # Map raw wrist frame -> Dex5s palm frame -> display world frame.
+        raw_to_world = target_palm_rot * RAW_WRIST_TO_PALM_ROT
+        if raw_kp_local is not None:
+            r_mat = raw_to_world.as_matrix()  # (T, 3, 3)
+            raw_kp_w = target_palm_pos[:, None, :] + np.einsum("tij,tkj->tki", r_mat, raw_kp_local)
+        if raw_obj_local is not None:
+            raw_pen_pos_w = target_palm_pos + raw_to_world.apply(raw_obj_local[:, :3])
+            raw_pen_rot_w = raw_to_world * _quat_wxyz_to_rot(raw_obj_local[:, 3:])
+        return raw_kp_w, raw_pen_pos_w, raw_pen_rot_w
+
     if raw_world:
+        raw_kp_w, raw_pen_pos_w, raw_pen_rot_w = _transform_raw(clip_palm_pos, clip_palm_rot)
         return ClipData(
             name=name,
             dt=dt,
@@ -174,6 +220,9 @@ def load_clip(name: str, path: Path, dt: float, *, raw_world: bool = False) -> C
             pen_pos=clip_pen_pos,
             pen_rot=clip_pen_rot,
             keypoints=link_pos_w,
+            raw_keypoints=raw_kp_w,
+            raw_pen_pos=raw_pen_pos_w,
+            raw_pen_rot=raw_pen_rot_w,
         )
 
     # Express pen and keypoints in palm frame, then mount palm at FIXED_WRIST_POSE_W.
@@ -196,6 +245,8 @@ def load_clip(name: str, path: Path, dt: float, *, raw_world: bool = False) -> C
         r_total = (mount_rot * clip_palm_rot_inv).as_matrix()  # (T, 3, 3)
         keypoints_w = FIXED_WRIST_POS[None, None, :] + np.einsum("tij,tkj->tki", r_total, delta)
 
+    raw_kp_w, raw_pen_pos_w, raw_pen_rot_w = _transform_raw(mount_pos, mount_rot_seq)
+
     return ClipData(
         name=name,
         dt=dt,
@@ -206,6 +257,9 @@ def load_clip(name: str, path: Path, dt: float, *, raw_world: bool = False) -> C
         pen_pos=pen_pos_w,
         pen_rot=pen_rot_w,
         keypoints=keypoints_w,
+        raw_keypoints=raw_kp_w,
+        raw_pen_pos=raw_pen_pos_w,
+        raw_pen_rot=raw_pen_rot_w,
     )
 
 
@@ -232,7 +286,13 @@ def forward_kinematics(
     return poses
 
 
-def add_pen_mesh(scene: viser.SceneApi, path: str) -> viser.FrameHandle:
+def add_pen_mesh(
+    scene: viser.SceneApi,
+    path: str,
+    *,
+    shaft_color: tuple[int, int, int] = (242, 240, 211),
+    opacity: float = 1.0,
+) -> viser.FrameHandle:
     """Create the cylindrical pen geometry aligned with local X, matching viewer.py."""
     frame = scene.add_frame(path, show_axes=False)
     radius = PEN_DIAMETER_M / 2
@@ -240,7 +300,8 @@ def add_pen_mesh(scene: viser.SceneApi, path: str) -> viser.FrameHandle:
         f"{path}/shaft",
         radius=radius,
         height=PEN_LENGTH_M,
-        color=(242, 240, 211),
+        color=shaft_color,
+        opacity=opacity,
         wxyz=(2**-0.5, 0.0, 2**-0.5, 0.0),
     )
     band = 0.012
@@ -250,6 +311,7 @@ def add_pen_mesh(scene: viser.SceneApi, path: str) -> viser.FrameHandle:
             radius=radius + 0.0003,
             height=band,
             color=color,
+            opacity=opacity,
             position=(sign * (PEN_LENGTH_M / 2 - band / 2), 0.0, 0.0),
             wxyz=(2**-0.5, 0.0, 2**-0.5, 0.0),
         )
@@ -277,6 +339,11 @@ def main() -> None:
         "--keypoints",
         action="store_true",
         help="Show the 21 link_pos_w reference keypoints on startup.",
+    )
+    parser.add_argument(
+        "--raw",
+        action="store_true",
+        help="Show raw human hand skeleton (raw_hand_keypoints) and raw pen (raw_object_pose) on startup.",
     )
     args = parser.parse_args()
 
@@ -317,6 +384,25 @@ def main() -> None:
             point_shape="circle",
             visible=args.keypoints,
         )
+        raw_kp_cloud = server.scene.add_point_cloud(
+            "/raw_human/keypoints",
+            points=np.zeros((21, 3), dtype=np.float32),
+            colors=np.tile(np.array([[56, 189, 248]], dtype=np.uint8), (21, 1)),
+            point_size=0.009,
+            point_shape="circle",
+            visible=args.raw,
+        )
+        raw_bones = server.scene.add_line_segments(
+            "/raw_human/skeleton",
+            points=np.zeros((len(RAW_HAND_EDGES), 2, 3), dtype=np.float32),
+            colors=np.array([250, 204, 21], dtype=np.uint8),
+            line_width=3.0,
+            visible=args.raw,
+        )
+        raw_pen_frame = add_pen_mesh(
+            server.scene, "/raw_human/pen", shaft_color=(180, 235, 255), opacity=0.85
+        )
+        raw_pen_frame.visible = args.raw
 
         state_lock = Lock()
         current_clip = clips[initial_clip]
@@ -333,6 +419,10 @@ def main() -> None:
         loop_cb = server.gui.add_checkbox("Loop", initial_value=True)
         speed_slider = server.gui.add_slider("Speed", min=0.1, max=2.0, step=0.1, initial_value=1.0)
         show_kp_cb = server.gui.add_checkbox("Show keypoints", initial_value=args.keypoints)
+        show_raw_cb = server.gui.add_checkbox("Show raw human", initial_value=args.raw)
+        raw_offset_slider = server.gui.add_slider(
+            "Raw X offset (m)", min=-0.4, max=0.4, step=0.02, initial_value=0.26
+        )
         prev_btn = server.gui.add_button("Step -1")
         next_btn = server.gui.add_button("Step +1")
         restart_btn = server.gui.add_button("Restart")
@@ -360,6 +450,28 @@ def main() -> None:
                     keypoint_cloud.visible = True
                 else:
                     keypoint_cloud.visible = False
+
+                show_raw = show_raw_cb.value and clip.raw_keypoints is not None
+                offset = np.array([float(raw_offset_slider.value), 0.0, 0.0], dtype=np.float64)
+                if show_raw:
+                    rkp = (clip.raw_keypoints[idx] + offset).astype(np.float32)
+                    raw_kp_cloud.points = rkp
+                    raw_kp_cloud.visible = True
+                    raw_bones.points = np.stack(
+                        [[rkp[a], rkp[b]] for a, b in RAW_HAND_EDGES], axis=0
+                    ).astype(np.float32)
+                    raw_bones.visible = True
+                    if clip.raw_pen_pos is not None and clip.raw_pen_rot is not None:
+                        raw_pen_frame.position = clip.raw_pen_pos[idx] + offset
+                        raw_pen_frame.wxyz = _rot_to_wxyz(clip.raw_pen_rot[idx])
+                        raw_pen_frame.visible = True
+                    else:
+                        raw_pen_frame.visible = False
+                else:
+                    raw_kp_cloud.visible = False
+                    raw_bones.visible = False
+                    raw_pen_frame.visible = False
+
                 total_t = (clip.num_frames - 1) * clip.dt
                 info_text.value = f"{idx * clip.dt:.2f} s / {total_t:.2f} s ({idx}/{clip.num_frames - 1})"
 
@@ -387,6 +499,16 @@ def main() -> None:
 
         @show_kp_cb.on_update
         def _on_kp_toggle(_) -> None:
+            with state_lock:
+                render_frame(current_clip, current_index, frame_idx)
+
+        @show_raw_cb.on_update
+        def _on_raw_toggle(_) -> None:
+            with state_lock:
+                render_frame(current_clip, current_index, frame_idx)
+
+        @raw_offset_slider.on_update
+        def _on_raw_offset(_) -> None:
             with state_lock:
                 render_frame(current_clip, current_index, frame_idx)
 
