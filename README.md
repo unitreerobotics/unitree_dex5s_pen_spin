@@ -43,7 +43,7 @@
 2. **High-dynamic tracking**: the policy reaches peak joint speeds of 7.02 rad/s (402°/s), showcasing the Dex5s hand's high-dynamic performance to support rapid hand–pen contact switches.
 3. **System-identified Dex5s model** with calibrated per-joint dynamics (Stribeck friction, limits) and contact friction for tighter sim-to-real alignment.
 4. **Contact prediction and curriculum**: world-model hand–pen contact prediction paired with reset curricula, contact rewards, and pen/disturbance randomization.
-5. **Marker-free RGB-D perception**: the real-world setup uses a RealSense D435 with SAM and FoundationPose—simple, fast, and easy to obtain.
+5. **Marker-free RGB-D perception**: the real-world setup uses a RealSense D435i with SAM 3 + SAM 2.1 and FoundationPose—simple, fast, and easy to obtain.
 
 ### Open-Source Roadmap
 
@@ -115,6 +115,17 @@ python view_kinematics.py --data data/pen_spin --raw
 ### Real-Robot Deployment
 
 For RealSense pen tracking, bench checks, and 50 Hz deployment on the physical Dex5s hand, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+The vision stack combines FoundationPose 6D pose tracking with SAM 2.1 mask propagation and optional SAM 3 auto-seeding (click seeding `--seed click` is the default; pass `--seed sam3 --model small` on 24 GB GPUs for click-free detection and automatic re-acquisition; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for checkpoint mirrors and setup).
+
+To optionally mirror the physical hand and tracked pen in a browser using the repository's `dex5s_right_hand.usd` (CPU-only; requires `viser`, `usd-core`, `scipy`, and `pyzmq`):
+
+```bash
+python view_kinematics.py --live --pose-endpoint tcp://127.0.0.1:5565 \
+  --frame-endpoint tcp://127.0.0.1:5566
+```
+
+The mirror follows the active clip and measured 22-joint `q` broadcast by `deploy.py --frame-endpoint tcp://127.0.0.1:5566`, and provides browser toggles for the ghost reference hand and pen. Add `--dds-interface lo` (requires `unitree_sdk2py`) to subscribe passively to the hand's DDS state when `deploy.py` is not running.
 
 <a id="evaluate-success-rates"></a>
 
@@ -221,7 +232,7 @@ unitree_dex5s_pen_spin/
 │   └── *.webp                    # simulation and real-world demos
 ├── scripts/
 │   ├── deploy.sh                 # real-robot deployment launcher
-│   └── fp5d.sh                   # RealSense + SAM 2.1 + FoundationPose launcher
+│   └── fp5d.sh                   # RealSense + SAM 3 + SAM 2.1 + FoundationPose launcher
 ├── config.json                   # baseline training and curriculum hyperparameters
 ├── requirements.txt              # Python dependencies
 ├── train.py                      # single-GPU training entry point (--smoke supported)
@@ -253,7 +264,7 @@ unitree_dex5s_pen_spin/
 
 - [SuperMimic](https://github.com/HybridRobotics/supermimic) and [supermimic_vibed](https://github.com/zita-ch/supermimic_vibed) for reference implementations of world-model and policy training.
 - [Isaac Lab](https://github.com/isaac-sim/IsaacLab), [Newton](https://github.com/newton-physics/newton), and [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp) for GPU-accelerated simulation.
-- [SAM](https://github.com/facebookresearch/sam2) and [FoundationPose](https://github.com/NVlabs/FoundationPose) for pen segmentation and pose tracking on the physical robot.
+- [SAM 2](https://github.com/facebookresearch/sam2), [SAM 3](https://github.com/facebookresearch/sam3), and [FoundationPose](https://github.com/NVlabs/FoundationPose) for pen detection, segmentation, and pose tracking on the physical robot.
 
 <a id="licensing"></a>
 

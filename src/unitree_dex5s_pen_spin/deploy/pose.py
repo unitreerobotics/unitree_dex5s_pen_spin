@@ -17,6 +17,9 @@ DEFAULT_STARTUP_TIMEOUT_S = 1.0
 
 _QUAT_180_Z = np.array([0.0, 0.0, 1.0, 0.0], dtype=np.float64)
 _NO_MESSAGE = object()
+_MAX_VELOCITY_UPDATE_ANGLE_RAD = float(np.radians(90.0))
+_DIRECTED_CONFIRM_GAP_S = 0.12
+_DIRECTED_CONFIRM_COS = -0.5
 
 
 class PoseFault(SafetyFault):
@@ -59,6 +62,52 @@ def _quat_multiply_xyzw(left, right):
     )
 
 
+def _rodrigues_rotate(axis, rotvec):
+    angle = float(np.linalg.norm(rotvec))
+    if angle < 1e-8:
+        return axis
+    k = rotvec / angle
+    cos_a = np.cos(angle)
+    sin_a = np.sin(angle)
+    rotated = (
+        axis * cos_a
+        + np.cross(k, axis) * sin_a
+        + k * (float(np.dot(k, axis)) * (1.0 - cos_a))
+    )
+    norm = float(np.linalg.norm(rotated))
+    return rotated / norm if norm > 1e-8 else axis
+
+
+def _predict_axis(last_axis, omega, dt, *, max_extrap_rad):
+    if dt is None or dt <= 1e-6:
+        return last_axis
+    rotvec = np.asarray(omega, dtype=np.float64) * dt
+    angle = float(np.linalg.norm(rotvec))
+    if angle > max_extrap_rad:
+        rotvec = rotvec * (max_extrap_rad / angle)
+    return _rodrigues_rotate(last_axis, rotvec)
+
+
+def _update_angular_velocity(omega, prev_axis, next_axis, dt, *, max_omega_rad_s, ema_alpha):
+    cross = np.cross(prev_axis, next_axis)
+    s = float(np.linalg.norm(cross))
+    c = float(np.clip(np.dot(prev_axis, next_axis), -1.0, 1.0))
+    angle = float(np.arctan2(s, c))
+    if angle < 1e-4:
+        return (1.0 - ema_alpha) * omega
+    if angle >= _MAX_VELOCITY_UPDATE_ANGLE_RAD:
+        return np.zeros(3, dtype=np.float64)
+    inst = (cross / s) * (angle / dt)
+    inst_norm = float(np.linalg.norm(inst))
+    if inst_norm > max_omega_rad_s:
+        inst = inst * (max_omega_rad_s / inst_norm)
+    updated = ema_alpha * inst + (1.0 - ema_alpha) * omega
+    updated_norm = float(np.linalg.norm(updated))
+    if updated_norm > max_omega_rad_s:
+        updated = updated * (max_omega_rad_s / updated_norm)
+    return updated
+
+
 @dataclass(frozen=True)
 class PoseSample:
     """Accepted palm-frame pose with a directed local +X shaft axis."""
@@ -68,6 +117,7 @@ class PoseSample:
     timestamp: float
     received: float
     mode: str = ""
+    directed: bool = False
 
     @property
     def axis(self):
@@ -95,6 +145,7 @@ class PoseSample:
             timestamp=self.timestamp,
             received=self.received,
             mode=self.mode,
+            directed=self.directed,
         )
 
 
@@ -222,12 +273,16 @@ class PoseAdapter:
         # Wire quaternions are wxyz; deployment observables use xyzw.
         quaternion = np.roll(quaternion_wxyz, -1) / norm
         mode = msg.get("mode", "")
+        directed = msg.get("directed", False)
+        if not isinstance(directed, bool):
+            raise PoseFault("Expected boolean directed flag")
         sample = PoseSample(
             position=position,
             quaternion=quaternion,
             timestamp=stamp,
             received=mono,
             mode="" if mode is None else str(mode),
+            directed=directed,
         )
         self.sample = sample
         self.timestamp = stamp
@@ -286,35 +341,161 @@ class PoseAdapter:
 class AxisSignResolver:
     """Resolve the arbitrary +/- branch of the cylindrical pen's local +X axis."""
 
-    def __init__(self, reset_gap_s=0.3):
+    def __init__(
+        self,
+        reset_gap_s=0.3,
+        *,
+        max_extrap_deg=75.0,
+        max_omega_rad_s=18.0,
+        ema_alpha=0.6,
+    ):
         if not np.isfinite(reset_gap_s) or reset_gap_s < 0:
             raise ValueError("reset_gap_s must be finite and non-negative")
+        if not np.isfinite(max_extrap_deg) or not 0.0 < max_extrap_deg < 90.0:
+            raise ValueError("max_extrap_deg must be finite and in (0, 90)")
+        if not np.isfinite(max_omega_rad_s) or max_omega_rad_s <= 0.0:
+            raise ValueError("max_omega_rad_s must be finite and positive")
+        if not np.isfinite(ema_alpha) or not 0.0 < ema_alpha <= 1.0:
+            raise ValueError("ema_alpha must be finite and in (0, 1]")
         self.reset_gap_s = float(reset_gap_s)
+        self._max_extrap_rad = float(np.radians(max_extrap_deg))
+        self._max_omega_rad_s = float(max_omega_rad_s)
+        self._ema_alpha = float(ema_alpha)
         self.last_axis = None
         self.last_stamp = None
+        self._omega = np.zeros(3, dtype=np.float64)
+        self._directed_branch = None
+        self._pending_directed_flip = False
 
     def reset(self):
         self.last_axis = None
         self.last_stamp = None
+        self._omega = np.zeros(3, dtype=np.float64)
+        self._directed_branch = None
+        self._pending_directed_flip = False
 
-    def resolve(self, axis, reference_axis=None, stamp=None):
+    def _update_omega(self, omega, prev_axis, next_axis, dt):
+        return _update_angular_velocity(
+            omega,
+            prev_axis,
+            next_axis,
+            dt,
+            max_omega_rad_s=self._max_omega_rad_s,
+            ema_alpha=self._ema_alpha,
+        )
+
+    def resolve(self, axis, reference_axis=None, stamp=None, *, directed=False):
         measured = _unit_axis(axis, "measured shaft axis")
         if stamp is not None:
             stamp = float(stamp)
             if not np.isfinite(stamp):
                 raise ValueError("stamp must be finite")
+        dt = None if (stamp is None or self.last_stamp is None) else stamp - self.last_stamp
         reacquire = self.last_axis is None or (
-            stamp is not None
-            and self.last_stamp is not None
-            and stamp - self.last_stamp > self.reset_gap_s
+            dt is not None and dt > self.reset_gap_s
         )
-        if reacquire:
-            if reference_axis is None:
-                raise ValueError("AxisSignResolver requires a reference axis for initial acquisition")
-            reference = _unit_axis(reference_axis, "reference shaft axis")
-            resolved = measured if float(np.dot(measured, reference)) >= 0.0 else -measured
+        if directed:
+            if self._directed_branch is None:
+                if reacquire:
+                    if reference_axis is None:
+                        raise ValueError(
+                            "AxisSignResolver requires a reference axis for initial acquisition"
+                        )
+                    reference = _unit_axis(reference_axis, "reference shaft axis")
+                    self._directed_branch = (
+                        1.0 if float(np.dot(measured, reference)) >= 0.0 else -1.0
+                    )
+                else:
+                    if dt is not None and dt < 0.0:
+                        self._omega = np.zeros(3, dtype=np.float64)
+                    valid_dt = dt if (dt is not None and dt > 1e-6) else None
+                    pred_axis = _predict_axis(
+                        self.last_axis,
+                        self._omega,
+                        valid_dt,
+                        max_extrap_rad=self._max_extrap_rad,
+                    )
+                    if reference_axis is not None:
+                        reference = _unit_axis(reference_axis, "reference shaft axis")
+                        if float(np.dot(pred_axis, reference)) < _DIRECTED_CONFIRM_COS:
+                            pred_axis = reference
+                    self._directed_branch = (
+                        1.0 if float(np.dot(measured, pred_axis)) >= 0.0 else -1.0
+                    )
+                self._pending_directed_flip = False
+                resolved = self._directed_branch * measured
+            else:
+                candidate = self._directed_branch * measured
+                if reacquire:
+                    self._pending_directed_flip = False
+                    resolved = candidate
+                elif dt is not None and dt <= 1e-6:
+                    if dt < 0.0:
+                        self._omega = np.zeros(3, dtype=np.float64)
+                        self._pending_directed_flip = False
+                        resolved = candidate
+                    elif self._pending_directed_flip:
+                        resolved = (
+                            measured
+                            if float(np.dot(measured, self.last_axis)) >= 0.0
+                            else -measured
+                        )
+                    else:
+                        resolved = candidate
+                else:
+                    valid_dt = dt if (dt is not None and dt > 1e-6) else None
+                    pred_axis = _predict_axis(
+                        self.last_axis,
+                        self._omega,
+                        valid_dt,
+                        max_extrap_rad=self._max_extrap_rad,
+                    )
+                    short_flip = (
+                        valid_dt is not None
+                        and valid_dt < _DIRECTED_CONFIRM_GAP_S
+                        and float(np.dot(candidate, pred_axis)) < _DIRECTED_CONFIRM_COS
+                    )
+                    if short_flip:
+                        if not self._pending_directed_flip:
+                            self._pending_directed_flip = True
+                            resolved = -candidate
+                        else:
+                            self._pending_directed_flip = False
+                            resolved = candidate
+                    else:
+                        self._pending_directed_flip = False
+                        resolved = candidate
+            if reacquire or (dt is not None and dt < 0.0):
+                self._omega = np.zeros(3, dtype=np.float64)
+            elif self.last_axis is not None and dt is not None and dt > 1e-6:
+                self._omega = self._update_omega(
+                    self._omega, self.last_axis, resolved, dt
+                )
         else:
-            resolved = measured if float(np.dot(measured, self.last_axis)) >= 0.0 else -measured
+            self._pending_directed_flip = False
+            if reacquire:
+                if reference_axis is None:
+                    raise ValueError(
+                        "AxisSignResolver requires a reference axis for initial acquisition"
+                    )
+                reference = _unit_axis(reference_axis, "reference shaft axis")
+                resolved = measured if float(np.dot(measured, reference)) >= 0.0 else -measured
+                self._omega = np.zeros(3, dtype=np.float64)
+            else:
+                if dt is not None and dt < 0.0:
+                    self._omega = np.zeros(3, dtype=np.float64)
+                valid_dt = dt if (dt is not None and dt > 1e-6) else None
+                pred_axis = _predict_axis(
+                    self.last_axis,
+                    self._omega,
+                    valid_dt,
+                    max_extrap_rad=self._max_extrap_rad,
+                )
+                resolved = measured if float(np.dot(measured, pred_axis)) >= 0.0 else -measured
+                if valid_dt is not None:
+                    self._omega = self._update_omega(
+                        self._omega, self.last_axis, resolved, valid_dt
+                    )
         self.last_axis = resolved.copy()
         if stamp is not None:
             self.last_stamp = stamp
@@ -322,7 +503,9 @@ class AxisSignResolver:
 
     def resolve_sample(self, sample, reference_axis=None, stamp=None):
         stamp = sample.received if stamp is None else stamp
-        resolved = self.resolve(sample.axis, reference_axis, stamp)
+        resolved = self.resolve(
+            sample.axis, reference_axis, stamp, directed=sample.directed
+        )
         return sample.with_axis(resolved)
 
 

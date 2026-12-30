@@ -568,6 +568,7 @@ class DeploymentLoop:
                 "state_seq": [],
                 "raw_pen_pose": [],
                 "pose_mode": [],
+                "pose_directed": [],
                 "temperatures_max_per_motor": [],
             }
             if self.config.log_path is not None
@@ -729,15 +730,20 @@ class DeploymentLoop:
         socket = self._frame_socket
         if socket is None or self.state not in _FRAME_PUB_STATES:
             return
-        payload = json.dumps(
-            {
-                "clip": self.reference.clip_id,
-                "phase": self.state.value,
-                "frame": int(frame),
-                "timestamp": float(self._wall_time()),
-            },
-            separators=(",", ":"),
-        )
+        message = {
+            "clip": self.reference.clip_id,
+            "phase": self.state.value,
+            "frame": int(frame),
+            "timestamp": float(self._wall_time()),
+        }
+        q = self._last_q
+        if (
+            q is not None
+            and q.shape == (_JOINT_COUNT,)
+            and np.isfinite(q).all()
+        ):
+            message["q"] = [float(value) for value in q]
+        payload = json.dumps(message, separators=(",", ":"))
         try:
             socket.send_string(payload, flags=self._frame_zmq.NOBLOCK)
         except self._frame_zmq.Again:
@@ -1456,11 +1462,13 @@ class DeploymentLoop:
         if raw_sample is None:
             raw_pen_pose = np.full(7, np.nan, dtype=np.float64)
             pose_mode = ""
+            pose_directed = False
         else:
             raw_pen_pose = np.asarray(
                 raw_sample.pose_xyzw, dtype=np.float64
             ).copy()
             pose_mode = raw_sample.mode
+            pose_directed = bool(getattr(raw_sample, "directed", False))
         temperatures_wire = np.asarray(state.temperatures_wire, dtype=np.float64)
         telemetry["t_mono"].append(now)
         telemetry["state"].append(self.state.value)
@@ -1478,6 +1486,7 @@ class DeploymentLoop:
         telemetry["state_seq"].append(int(state.seq))
         telemetry["raw_pen_pose"].append(raw_pen_pose)
         telemetry["pose_mode"].append(str(pose_mode))
+        telemetry["pose_directed"].append(pose_directed)
         telemetry["temperatures_max_per_motor"].append(
             wire_to_model(temperatures_wire.max(axis=1))
         )
@@ -1495,6 +1504,7 @@ class DeploymentLoop:
         path.parent.mkdir(parents=True, exist_ok=True)
         arrays = {key: np.asarray(rows) for key, rows in telemetry.items()}
         arrays["state_seq"] = arrays["state_seq"].astype(np.int64)
+        arrays["pose_directed"] = arrays["pose_directed"].astype(np.bool_)
         arrays["clip_id"] = np.asarray(str(self.reference.clip_id))
         arrays["stop_reason"] = np.asarray(str(self.reason))
         arrays["joint_names"] = np.asarray(DEX5S_JOINT_ORDER)

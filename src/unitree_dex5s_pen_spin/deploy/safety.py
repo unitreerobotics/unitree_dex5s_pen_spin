@@ -57,8 +57,10 @@ def smoothstep_ramp(start_q, end_q, duration_s, hz=50):
 class SignalGuard:
     """Turn termination signals into a two-stage shutdown request.
 
-    The first SIGINT/SIGTERM/SIGHUP requests a graceful neutral ramp and
-    release; a second requests immediate release.  SIGTSTP is ignored while
+    The first SIGINT/SIGTERM/SIGHUP requests a graceful stop at the next safe
+    point, releasing the hand immediately in place or easing to neutral first
+    when ``--return-neutral`` is set.  A second signal forces immediate
+    emergency release even during a neutral ramp.  SIGTSTP is ignored while
     armed so the control loop cannot be suspended with energized motors.
     Previous handlers are restored on exit.
     """

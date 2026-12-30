@@ -65,7 +65,10 @@ def main():
         "--pose-endpoint", help="Subscribe to FP5D for the actor's palm-local pen observation."
     )
     parser.add_argument(
-        "--pose-max-age", type=float, default=0.14, help="Maximum FP5D acquisition age in seconds."
+        "--pose-max-age",
+        type=float,
+        default=0.50,
+        help="Maximum FP5D acquisition age in seconds (default: 0.50).",
     )
     parser.add_argument(
         "--steps", type=int, default=0, help="Stop after N simulation steps. Default loops forever."

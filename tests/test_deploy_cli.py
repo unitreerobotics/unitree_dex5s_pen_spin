@@ -245,8 +245,8 @@ def test_parser_defaults(cli):
     assert run.dds_interface == "lo"
     assert run.domain_id == 0
     assert run.sdk_path is None
-    assert run.kp == 2.2
-    assert run.kd == 0.08
+    assert run.kp == 2.0
+    assert run.kd == 0.10
     assert run.large_kp is None
     assert run.large_kd is None
     assert run.roll1_kp is None
@@ -858,7 +858,7 @@ def test_probe_confirmed_single_joint_ease_wiring(cli, monkeypatch, capsys):
     np.testing.assert_allclose(targets[-1], np.zeros(22))
     np.testing.assert_allclose(targets.max(axis=0)[0], 0.05, atol=1e-6)
     assert np.allclose(targets[:, 1:], 0.0)
-    assert all(item["kp"] == 2.2 and item["kd"] == 0.08 for item in hand.sent)
+    assert all(item["kp"] == 2.0 and item["kd"] == 0.10 for item in hand.sent)
     assert "returned to start" in capsys.readouterr().out
 
 
@@ -1392,8 +1392,8 @@ def test_run_forwards_parameters_path(cli, tmp_path, monkeypatch, capsys):
         False,
         "tcp://127.0.0.1:5566",
         "clip_test",
-        2.2,
-        0.08,
+        2.0,
+        0.10,
         None,
         None,
         None,
@@ -1414,8 +1414,8 @@ def test_run_forwards_parameters_path(cli, tmp_path, monkeypatch, capsys):
         True,
         None,
         "clip_test",
-        2.2,
-        0.08,
+        2.0,
+        0.10,
         None,
         None,
         None,

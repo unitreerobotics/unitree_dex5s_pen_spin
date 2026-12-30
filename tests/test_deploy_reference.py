@@ -48,8 +48,8 @@ def all_clips():
 
 def test_deployment_config_defaults_match_contract():
     deployment = config.DeploymentConfig()
-    assert deployment.kp == 2.2
-    assert deployment.kd == 0.08
+    assert deployment.kp == 2.0
+    assert deployment.kd == 0.10
     assert deployment.large_kp is None
     assert deployment.large_kd is None
     assert deployment.return_to_neutral is False
@@ -76,8 +76,8 @@ def test_deployment_config_defaults_match_contract():
 
 
 def test_resolve_motor_gains_applies_proximal_overrides_by_joint_name():
-    assert config.DEFAULT_KP == 2.2
-    assert config.DEFAULT_KD == 0.08
+    assert config.DEFAULT_KP == 2.0
+    assert config.DEFAULT_KD == 0.10
     assert len(config.PROXIMAL_LARGE_JOINTS) == 8
     assert "right_little_finger_pitch_joint" in config.PROXIMAL_LARGE_JOINTS
     assert config.PROXIMAL_LARGE_JOINTS <= set(DEX5S_JOINT_ORDER)
@@ -86,8 +86,8 @@ def test_resolve_motor_gains_applies_proximal_overrides_by_joint_name():
     )
     assert kp.shape == kd.shape == (22,)
     assert kp.dtype == kd.dtype == np.float64
-    np.testing.assert_array_equal(kp, np.full(22, 2.2))
-    np.testing.assert_array_equal(kd, np.full(22, 0.08))
+    np.testing.assert_array_equal(kp, np.full(22, 2.0))
+    np.testing.assert_array_equal(kd, np.full(22, 0.10))
 
     large_kp, large_kd = config.resolve_motor_gains(2.2, 0.08, 3.5, 0.2)
     for index, name in enumerate(DEX5S_JOINT_ORDER):

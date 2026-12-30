@@ -234,6 +234,7 @@ class FakePose:
             timestamp=10.0 if now is None else float(now),
             received=1.0 if mono is None else float(mono),
             mode=self.sample.mode,
+            directed=self.sample.directed,
         )
 
     def close(self):
@@ -449,7 +450,7 @@ def test_start_ramp_smoothstep_from_measured_to_reference_frame_zero():
     np.testing.assert_allclose(sent, expected, atol=0.0, rtol=0.0)
     np.testing.assert_allclose(sent[0], start, atol=0.0, rtol=0.0)
     np.testing.assert_allclose(sent[-1], end, atol=0.0, rtol=0.0)
-    assert all(item["kp"] == 2.2 and item["kd"] == 0.08 for item in hand.sent)
+    assert all(item["kp"] == 2.0 and item["kd"] == 0.10 for item in hand.sent)
 
 
 def test_start_ramp_opens_and_splays_before_closing_to_frame_zero():
@@ -2207,10 +2208,13 @@ def test_frame_endpoint_publishes_phase_and_frame_telemetry(monkeypatch):
     packets = [json.loads(text) for text in socket.sent]
     assert packets
     for packet in packets:
-        assert set(packet) == {"clip", "phase", "frame", "timestamp"}
+        assert set(packet) == {"clip", "phase", "frame", "timestamp", "q"}
         assert packet["clip"] == reference.clip_id
         assert isinstance(packet["frame"], int)
         assert isinstance(packet["timestamp"], float)
+        assert len(packet["q"]) == JOINT_COUNT
+        assert all(math.isfinite(value) for value in packet["q"])
+        np.testing.assert_allclose(packet["q"], np.zeros(JOINT_COUNT), atol=0.0)
     phases = [packet["phase"] for packet in packets]
     transitions = [phases[0]]
     for phase in phases[1:]:
@@ -2237,6 +2241,30 @@ def test_frame_endpoint_publishes_phase_and_frame_telemetry(monkeypatch):
     )
     assert len(by_phase["DONE"]) == 1
     assert by_phase["DONE"][0]["frame"] == 2
+
+
+def test_frame_endpoint_publishes_measured_joint_angles(monkeypatch):
+    fake_zmq = FakeZmqModule()
+    monkeypatch.setitem(sys.modules, "zmq", fake_zmq)
+    reference = make_reference(frames=1)
+    q0 = np.linspace(-0.04, 0.05, JOINT_COUNT)
+    config = make_config(frame_endpoint="inproc://frame_q_test")
+    hand = FakeHand(q=q0, track_command=False)
+    loop, _, _, _ = make_loop(
+        reference, config=config, hand=hand
+    )
+
+    result = loop.run()
+
+    assert result.state is DeploymentState.DONE
+    socket = fake_zmq.socket_options[0]
+    packets = [json.loads(text) for text in socket.sent]
+    assert packets
+    for packet in packets:
+        q = np.asarray(packet["q"], dtype=np.float64)
+        assert q.shape == (JOINT_COUNT,)
+        assert np.isfinite(q).all()
+        np.testing.assert_allclose(q, q0, atol=0.0, rtol=0.0)
 
 
 def test_frame_endpoint_return_neutral_publishes_ramp_then_done(monkeypatch):
@@ -2696,8 +2724,8 @@ def test_resolved_large_gains_are_sent_as_vectors():
                 assert item["kp"][index] == 3.5
                 assert item["kd"][index] == 0.2
             else:
-                assert item["kp"][index] == 2.2
-                assert item["kd"][index] == 0.08
+                assert item["kp"][index] == 2.0
+                assert item["kd"][index] == 0.10
 
 
 def test_resolved_gains_default_to_scalars_for_single_joint_override():
@@ -2714,8 +2742,8 @@ def test_resolved_gains_default_to_scalars_for_single_joint_override():
         assert item["kd"].shape == (JOINT_COUNT,)
         index = DEX5S_JOINT_ORDER.index("right_thumb_pitch_joint")
         assert item["kp"][index] == 3.0
-        assert item["kd"][index] == 0.08
-        assert item["kp"][DEX5S_JOINT_ORDER.index("right_index_finger_yaw_joint")] == 2.2
+        assert item["kd"][index] == 0.10
+        assert item["kp"][DEX5S_JOINT_ORDER.index("right_index_finger_yaw_joint")] == 2.0
 
 
 def test_resolved_roll1_gains_override_finger_roll1_only():
@@ -2742,8 +2770,8 @@ def test_resolved_roll1_gains_override_finger_roll1_only():
                 assert item["kp"][index] == 3.0
                 assert item["kd"][index] == 0.2
             else:
-                assert item["kp"][index] == 2.2
-                assert item["kd"][index] == 0.08
+                assert item["kp"][index] == 2.0
+                assert item["kd"][index] == 0.10
 
 
 def test_startup_progress_lines_report_each_stage_with_elapsed_ms():
@@ -3280,6 +3308,7 @@ def test_optional_telemetry_npz_arrays_and_save_after_release(tmp_path):
         timestamp=pose.sample.timestamp,
         received=pose.sample.received,
         mode="cylinder",
+        directed=True,
     )
     pose.fail = (
         lambda p: PoseTimeout("Waiting for a fresh FP5D pose")
@@ -3324,6 +3353,7 @@ def test_optional_telemetry_npz_arrays_and_save_after_release(tmp_path):
             "state_seq",
             "raw_pen_pose",
             "pose_mode",
+            "pose_directed",
             "temperatures_max_per_motor",
             "clip_id",
             "stop_reason",
@@ -3363,6 +3393,10 @@ def test_optional_telemetry_npz_arrays_and_save_after_release(tmp_path):
         assert np.all(np.diff(data["state_seq"]) > 0)
         assert data["raw_pen_pose"].shape == (ticks, 7)
         assert data["pose_mode"].shape == (ticks,)
+        assert data["pose_directed"].dtype == np.bool_
+        assert data["pose_directed"].shape == (ticks,)
+        assert not data["pose_directed"][: ramp_ticks + 1].any()
+        assert data["pose_directed"][ramp_ticks + 1 :].all()
         assert data["temperatures_max_per_motor"].shape == (
             ticks,
             JOINT_COUNT,
@@ -3371,8 +3405,8 @@ def test_optional_telemetry_npz_arrays_and_save_after_release(tmp_path):
         assert str(data["clip_id"]) == "clip_test"
         assert str(data["stop_reason"]) == "clip complete"
         assert data["joint_names"].tolist() == list(DEX5S_JOINT_ORDER)
-        np.testing.assert_array_equal(data["kp_vec"], np.full(JOINT_COUNT, 2.2))
-        np.testing.assert_array_equal(data["kd_vec"], np.full(JOINT_COUNT, 0.08))
+        np.testing.assert_array_equal(data["kp_vec"], np.full(JOINT_COUNT, 2.0))
+        np.testing.assert_array_equal(data["kd_vec"], np.full(JOINT_COUNT, 0.10))
         np.testing.assert_array_equal(
             data["ref_joint_pos_0"],
             np.asarray(reference.joint_pos[0], dtype=np.float64),

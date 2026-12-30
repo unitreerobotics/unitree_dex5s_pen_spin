@@ -53,6 +53,7 @@ def pose_message(
     order="wxyz",
     valid=True,
     mode=None,
+    directed=None,
 ):
     message = {
         "timestamp": stamp,
@@ -67,10 +68,12 @@ def pose_message(
     }
     if mode is not None:
         message["mode"] = mode
+    if directed is not None:
+        message["directed"] = directed
     return message
 
 
-def make_sample(position, quaternion_xyzw, timestamp=10.0, received=1.0):
+def make_sample(position, quaternion_xyzw, timestamp=10.0, received=1.0, directed=False):
     quaternion = np.asarray(quaternion_xyzw, dtype=np.float64)
     quaternion = quaternion / np.linalg.norm(quaternion)
     return PoseSample(
@@ -78,7 +81,12 @@ def make_sample(position, quaternion_xyzw, timestamp=10.0, received=1.0):
         quaternion=quaternion,
         timestamp=timestamp,
         received=received,
+        directed=directed,
     )
+
+
+def axis_about_z(angle_rad):
+    return np.array([np.cos(angle_rad), np.sin(angle_rad), 0.0], dtype=np.float64)
 
 
 def test_adapter_converts_wxyz_once_and_holds_fresh_sample():
@@ -523,3 +531,276 @@ def test_pose_adapter_non_latching_timeout_recovers_in_ready():
     recovered = adapter.poll(now=11.1, mono=1.1, latch_timeout=False)
     assert np.allclose(recovered.position, [0.04, 0.05, 0.06])
     assert adapter.fault is None
+
+
+def test_pose_sample_directed_default_and_propagation():
+    sample = make_sample((0.03, 0.10, 0.06), xyzw_about_z(10.0))
+    assert sample.directed is False
+    assert sample.with_axis(sample.axis).directed is False
+    directed = make_sample((0.03, 0.10, 0.06), xyzw_about_z(10.0), directed=True)
+    assert directed.with_axis(directed.axis).directed is True
+    resolved = AxisSignResolver().resolve_sample(
+        directed, reference_axis=directed.axis, stamp=directed.received
+    )
+    assert resolved.directed is True
+    resolver = AxisSignResolver()
+    resolved = resolver.resolve_sample(
+        directed, reference_axis=-directed.axis, stamp=directed.received
+    )
+    assert resolved.directed is True
+    np.testing.assert_allclose(resolved.axis, -directed.axis, atol=1e-12)
+
+
+def test_adapter_parses_and_validates_directed_flag():
+    socket = FakeSocket(
+        [
+            pose_message(10.0),
+            pose_message(10.05, directed=True),
+            pose_message(10.10, directed=False),
+        ]
+    )
+    adapter = PoseAdapter("inproc://fp5d_test", "clip_002", socket=socket)
+    assert adapter.poll(now=10.0, mono=1.0).directed is False
+    assert adapter.poll(now=10.05, mono=1.05).directed is True
+    assert adapter.poll(now=10.10, mono=1.10).directed is False
+
+    for bad in (1, 0, "true", None):
+        message = pose_message(10.0)
+        message["directed"] = bad
+        socket = FakeSocket([message, pose_message(10.05)])
+        adapter = PoseAdapter("inproc://fp5d_test", "clip_002", socket=socket)
+        with pytest.raises(PoseFault, match="boolean directed"):
+            adapter.poll(now=10.0, mono=1.0)
+        assert adapter.fault is not None
+        with pytest.raises(PoseFault):
+            adapter.poll(now=10.05, mono=1.05)
+
+
+def test_axis_sign_resolver_parameter_validation():
+    for bad in (
+        {"max_extrap_deg": 0.0},
+        {"max_extrap_deg": 90.0},
+        {"max_extrap_deg": np.nan},
+        {"max_extrap_deg": np.inf},
+        {"max_omega_rad_s": 0.0},
+        {"max_omega_rad_s": -1.0},
+        {"max_omega_rad_s": np.nan},
+        {"ema_alpha": 0.0},
+        {"ema_alpha": 1.1},
+        {"ema_alpha": np.nan},
+    ):
+        with pytest.raises(ValueError):
+            AxisSignResolver(**bad)
+    AxisSignResolver(max_extrap_deg=45.0, max_omega_rad_s=5.0, ema_alpha=1.0)
+
+
+def test_axis_sign_resolver_velocity_extrapolation_and_held_polls():
+    resolver = AxisSignResolver()
+    omega = 10.9  # rad/s: ~50 deg per 80 ms frame, ~100 deg across a dropped frame
+    reference = axis_about_z(0.0)
+    for i, stamp in enumerate((0.0, 0.08, 0.16)):
+        resolved = resolver.resolve(
+            axis_about_z(omega * stamp), reference_axis=reference, stamp=stamp
+        )
+        np.testing.assert_allclose(resolved, axis_about_z(omega * stamp), atol=1e-9)
+    assert np.linalg.norm(resolver._omega) > 1.0
+
+    theta = omega * 0.32
+    resolved = resolver.resolve(axis_about_z(theta), stamp=0.32)
+    np.testing.assert_allclose(resolved, axis_about_z(theta), atol=1e-9)
+
+    # Repeated 50 Hz polls of a held sample (dt == 0) keep the velocity state.
+    omega_before = resolver._omega.copy()
+    held_axis = axis_about_z(theta)
+    for _ in range(5):
+        resolved = resolver.resolve(held_axis, stamp=0.32)
+        np.testing.assert_allclose(resolved, held_axis, atol=1e-12)
+        np.testing.assert_allclose(resolver._omega, omega_before, atol=1e-12)
+
+    # A gap longer than reset_gap_s clears the velocity state.
+    resolver.resolve(axis_about_z(0.0), reference_axis=reference, stamp=0.32 + 0.35)
+    np.testing.assert_allclose(resolver._omega, 0.0)
+
+
+def test_axis_sign_resolver_velocity_stationary_noise_no_false_flip():
+    rng = np.random.default_rng(5)
+    resolver = AxisSignResolver()
+    for i in range(40):
+        jitter = rng.normal(0.0, 0.004)
+        resolved = resolver.resolve(
+            axis_about_z(jitter), reference_axis=axis_about_z(0.0), stamp=i * 0.04
+        )
+        assert float(np.dot(resolved, axis_about_z(0.0))) > 0.999
+
+
+def test_axis_sign_resolver_directed_lock_branch_and_jump():
+    resolver = AxisSignResolver()
+    reference = axis_about_z(0.0)
+    # Blue end starts aligned with the reference: branch +1.
+    resolved = resolver.resolve(reference, reference_axis=reference, stamp=0.0, directed=True)
+    np.testing.assert_allclose(resolved, reference, atol=1e-12)
+    assert resolver._directed_branch == 1.0
+    resolved = resolver.resolve(axis_about_z(0.1), stamp=0.08, directed=True)
+    np.testing.assert_allclose(resolved, axis_about_z(0.1), atol=1e-12)
+
+    # Blue end starts 180 degrees opposite the reference: branch -1.
+    other = AxisSignResolver()
+    resolved = other.resolve(-reference, reference_axis=reference, stamp=0.0, directed=True)
+    np.testing.assert_allclose(resolved, reference, atol=1e-12)
+    assert other._directed_branch == -1.0
+    # A 160-degree single-frame jump is held on the first frame and confirmed
+    # on the second consecutive frame.
+    jump = axis_about_z(np.radians(160.0))
+    resolved = other.resolve(-jump, stamp=0.08, directed=True)
+    np.testing.assert_allclose(resolved, -jump, atol=1e-12)
+    resolved = other.resolve(-jump, stamp=0.16, directed=True)
+    np.testing.assert_allclose(resolved, jump, atol=1e-12)
+
+
+def test_axis_sign_resolver_directed_occlusion_and_gap_snapback():
+    resolver = AxisSignResolver()
+    reference = axis_about_z(0.0)
+    omega = 10.0
+    # Blue end starts opposite the reference (branch -1) and spins about +Z.
+    for i, stamp in enumerate((0.0, 0.08, 0.16, 0.24)):
+        theta = omega * stamp
+        resolved = resolver.resolve(
+            -axis_about_z(theta), reference_axis=reference, stamp=stamp, directed=True
+        )
+        np.testing.assert_allclose(resolved, axis_about_z(theta), atol=1e-9)
+    assert resolver._directed_branch == -1.0
+
+    # Occluded frames fall back to velocity extrapolation.
+    theta = omega * 0.32
+    resolved = resolver.resolve(-axis_about_z(theta), stamp=0.32, directed=False)
+    np.testing.assert_allclose(resolved, axis_about_z(theta), atol=1e-9)
+    theta = omega * 0.40
+    resolved = resolver.resolve(axis_about_z(theta), stamp=0.40, directed=False)
+    np.testing.assert_allclose(resolved, axis_about_z(theta), atol=1e-9)
+
+    # Directed frames return on the exact locked physical branch.
+    theta = omega * 0.48
+    resolved = resolver.resolve(
+        -axis_about_z(theta), reference_axis=reference, stamp=0.48, directed=True
+    )
+    np.testing.assert_allclose(resolved, axis_about_z(theta), atol=1e-9)
+
+    # The locked branch survives a gap longer than reset_gap_s without a reference.
+    theta = omega * 0.90
+    resolved = resolver.resolve(
+        -axis_about_z(theta), stamp=0.90, directed=True
+    )
+    np.testing.assert_allclose(resolved, axis_about_z(theta), atol=1e-9)
+    assert resolver._directed_branch == -1.0
+
+
+def test_axis_sign_resolver_undirected_to_directed_transition_and_reset():
+    resolver = AxisSignResolver()
+    reference = axis_about_z(0.0)
+    omega = 10.0
+    for i, stamp in enumerate((0.0, 0.08)):
+        theta = omega * stamp
+        resolved = resolver.resolve(
+            axis_about_z(theta), reference_axis=reference, stamp=stamp, directed=False
+        )
+        np.testing.assert_allclose(resolved, axis_about_z(theta), atol=1e-9)
+    theta = omega * 0.16
+    resolved = resolver.resolve(
+        -axis_about_z(theta), reference_axis=reference, stamp=0.16, directed=True
+    )
+    np.testing.assert_allclose(resolved, axis_about_z(theta), atol=1e-9)
+    assert resolver._directed_branch == -1.0
+
+    # A locked negative branch overrides the reference on the second
+    # consecutive confirming frame; reset() clears it.
+    other = AxisSignResolver()
+    resolved = other.resolve(-reference, reference_axis=reference, stamp=0.0, directed=True)
+    assert other._directed_branch == -1.0
+    resolved = other.resolve(reference, stamp=0.1, directed=True)
+    np.testing.assert_allclose(resolved, reference, atol=1e-12)
+    assert other._pending_directed_flip is True
+    resolved = other.resolve(reference, stamp=0.16, directed=True)
+    np.testing.assert_allclose(resolved, -reference, atol=1e-12)
+    assert other._pending_directed_flip is False
+    other.reset()
+    assert other._directed_branch is None
+    resolved = other.resolve(reference, reference_axis=reference, stamp=0.2, directed=True)
+    np.testing.assert_allclose(resolved, reference, atol=1e-12)
+    assert other._directed_branch == 1.0
+
+
+def test_axis_sign_resolver_directed_short_interval_confirmation_gate():
+    reference = axis_about_z(0.0)
+
+    # First 155-degree flip at 60 ms is held continuous; repeated dt == 0 held
+    # polls do not confirm it, and a normal next frame recovers without a glitch.
+    resolver = AxisSignResolver()
+    resolver.resolve(reference, reference_axis=reference, stamp=0.0, directed=True)
+    flipped = axis_about_z(np.radians(155.0))
+    resolved = resolver.resolve(flipped, stamp=0.06, directed=True)
+    assert float(np.dot(resolved, reference)) > 0.5
+    assert resolver._pending_directed_flip is True
+    held_axis = resolved.copy()
+    for _ in range(5):
+        resolved = resolver.resolve(flipped, stamp=0.06, directed=True)
+        np.testing.assert_allclose(resolved, held_axis, atol=1e-12)
+        assert resolver._pending_directed_flip is True
+    resolved = resolver.resolve(reference, stamp=0.12, directed=True)
+    np.testing.assert_allclose(resolved, reference, atol=1e-12)
+    assert resolver._pending_directed_flip is False
+
+    # A second distinct confirming frame commits the 155-degree reversal.
+    committed = AxisSignResolver()
+    committed.resolve(reference, reference_axis=reference, stamp=0.0, directed=True)
+    resolved = committed.resolve(flipped, stamp=0.06, directed=True)
+    assert float(np.dot(resolved, reference)) > 0.5
+    resolved = committed.resolve(flipped, stamp=0.12, directed=True)
+    np.testing.assert_allclose(resolved, flipped, atol=1e-12)
+    assert committed._pending_directed_flip is False
+
+    # A 127-degree catch-up at 140 ms (>= 120 ms) commits immediately.
+    catchup = AxisSignResolver()
+    catchup.resolve(reference, reference_axis=reference, stamp=0.0, directed=True)
+    catchup_axis = axis_about_z(np.radians(127.0))
+    resolved = catchup.resolve(catchup_axis, stamp=0.14, directed=True)
+    np.testing.assert_allclose(resolved, catchup_axis, atol=1e-12)
+    assert catchup._pending_directed_flip is False
+
+
+def test_axis_sign_resolver_velocity_resets_on_ninety_degree_jump():
+    resolver = AxisSignResolver()
+    reference = axis_about_z(0.0)
+    omega = 10.0
+    for i, stamp in enumerate((0.0, 0.04, 0.08)):
+        theta = omega * stamp
+        resolver.resolve(
+            axis_about_z(theta), reference_axis=reference, stamp=stamp, directed=True
+        )
+    assert np.linalg.norm(resolver._omega) > 1.0
+    jump = omega * 0.08 + np.radians(95.0)
+    resolver.resolve(axis_about_z(jump), stamp=0.12, directed=True)
+    np.testing.assert_allclose(resolver._omega, 0.0)
+
+    # Undirected continuity also resets rather than poisoning the estimate.
+    undirected = AxisSignResolver()
+    for i, stamp in enumerate((0.0, 0.04, 0.08)):
+        theta = omega * stamp
+        undirected.resolve(
+            axis_about_z(theta), reference_axis=reference, stamp=stamp, directed=False
+        )
+    assert np.linalg.norm(undirected._omega) > 1.0
+    undirected.resolve(axis_about_z(jump), stamp=0.12, directed=False)
+    np.testing.assert_allclose(undirected._omega, 0.0)
+
+
+def test_axis_sign_resolver_delayed_lock_uses_reference_when_inverted():
+    resolver = AxisSignResolver()
+    reference = axis_about_z(0.0)
+    inverted = axis_about_z(np.pi)
+    # Establish an inverted undirected continuity axis before directed mode locks.
+    resolver.resolve(inverted, reference_axis=inverted, stamp=0.0, directed=False)
+    resolved = resolver.resolve(
+        inverted, reference_axis=reference, stamp=0.05, directed=True
+    )
+    assert resolver._directed_branch == -1.0
+    np.testing.assert_allclose(resolved, reference, atol=1e-12)

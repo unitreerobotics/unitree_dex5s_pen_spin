@@ -31,7 +31,12 @@ def registration_mask(pen, rgb, depth_mm, mask):
 def build_predictor(root: Path, size: str):
     from sam2.build_sam import build_sam2_camera_predictor
 
-    ckpt = root / "checkpoints" / "sam2.1" / f"sam2.1_hiera_{size}.pt"
+    name = f"sam2.1_hiera_{size}.pt"
+    candidates = (
+        root / "checkpoints" / name,
+        root / "checkpoints" / "sam2.1" / name,
+    )
+    ckpt = next((p for p in candidates if p.is_file()), candidates[0])
     return build_sam2_camera_predictor(
         f"configs/sam2.1/sam2.1_hiera_{MODELS[size]}.yaml",
         str(ckpt.resolve(strict=True)),
